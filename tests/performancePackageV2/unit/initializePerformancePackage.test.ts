@@ -85,6 +85,8 @@ export default function suite() {
       minUnlockTimestamp.toString(),
     );
     assert.equal(ppAccount.totalRewardsPaidOut.toString(), "0");
+    assert.equal(ppAccount.totalRewardsUnlocked.toString(), "0");
+    assert.isNull(ppAccount.withdrawalPolicy);
     assert.equal(ppAccount.seqNum.toString(), "0");
     assert.equal(
       ppAccount.createKey.toBase58(),

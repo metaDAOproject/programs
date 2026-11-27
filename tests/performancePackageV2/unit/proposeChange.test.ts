@@ -78,6 +78,7 @@ export default function suite() {
     );
     assert.isNull(changeRequestAccount.newOracleReader);
     assert.isNull(changeRequestAccount.newRewardFunction);
+    assert.isNull(changeRequestAccount.newUnlockTerms);
 
     // Verify seq_num was incremented
     const ppAccount =

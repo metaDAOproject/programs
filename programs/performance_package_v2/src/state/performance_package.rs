@@ -259,6 +259,14 @@ impl OracleReader {
             }
         }
     }
+
+    /// The futarchy Dao this reader prices from; `None` for `Time`.
+    pub fn futarchy_dao(&self) -> Option<Pubkey> {
+        match self {
+            OracleReader::Time => None,
+            OracleReader::FutarchyTwap { amm, .. } => Some(*amm),
+        }
+    }
 }
 
 impl RewardFunction {
@@ -433,7 +441,7 @@ pub struct PerformancePackage {
     /// Timestamp when this PP was created; used to invalidate stale ChangeRequests
     pub created_at_timestamp: i64,
 
-    /// Cumulative tokens minted to the recipient
+    /// Cumulative tokens minted to the recipient by withdrawals and the close payout
     pub total_rewards_paid_out: u64,
     /// Event sequence number
     pub seq_num: u64,
@@ -442,4 +450,96 @@ pub struct PerformancePackage {
     pub create_key: Pubkey,
     /// PDA bump
     pub bump: u8,
+
+    /// Cumulative tokens unlocked by complete_unlock; withdrawals mint against it
+    pub total_rewards_unlocked: u64,
+    /// `None` means uncapped, and so do expired limits
+    pub withdrawal_policy: Option<WithdrawalPolicy>,
+}
+
+impl PerformancePackage {
+    /// Account size since 0.7.1 (634 bytes)
+    pub const SIZE: usize = 8 + Self::INIT_SPACE;
+    /// Account size before 0.7.1 (564 bytes)
+    pub const OLD_SIZE: usize = 8 + OldPerformancePackage::INIT_SPACE;
+
+    /// Ensure the package has been resized to the current layout.
+    pub fn assert_migrated(info: &AccountInfo) -> Result<()> {
+        require_eq!(
+            info.data_len(),
+            Self::SIZE,
+            PerformancePackageError::AccountNotMigrated
+        );
+        Ok(())
+    }
+}
+
+/// The 0.7.0 layout, decoded by the resize before an account is migrated
+#[derive(AnchorSerialize, AnchorDeserialize, InitSpace)]
+pub struct OldPerformancePackage {
+    pub mint: Pubkey,
+    pub mint_governor: Pubkey,
+    pub mint_authority: Pubkey,
+    pub authority: Pubkey,
+    pub recipient: Pubkey,
+    pub oracle_reader: OracleReader,
+    pub reward_function: RewardFunction,
+    pub status: PackageStatus,
+    pub min_unlock_timestamp: i64,
+    pub created_at_timestamp: i64,
+    pub total_rewards_paid_out: u64,
+    pub seq_num: u64,
+    pub create_key: Pubkey,
+    pub bump: u8,
+}
+
+/// The agreed limits together with the usage they are enforced against
+#[derive(AnchorSerialize, AnchorDeserialize, Debug, Clone, Copy, PartialEq, Eq, InitSpace)]
+pub struct WithdrawalPolicy {
+    pub limits: WithdrawalLimits,
+    pub usage: WindowUsage,
+}
+
+/// Usage in the window the last withdrawal fell in
+#[derive(
+    AnchorSerialize, AnchorDeserialize, Debug, Clone, Copy, PartialEq, Eq, InitSpace, Default,
+)]
+pub struct WindowUsage {
+    /// `(now - limits.start_timestamp) / limits.window_seconds` at the last withdrawal
+    pub window_index: i64,
+    pub tokens_used: u64,
+    pub quote_used: u64,
+}
+
+#[derive(AnchorSerialize, AnchorDeserialize, Debug, Clone, Copy, PartialEq, Eq, InitSpace)]
+pub struct WithdrawalLimits {
+    /// Anchor for window boundaries; set by the program when limits take effect or `window_seconds` changes
+    pub start_timestamp: i64,
+    /// Caps apply while `now < end_timestamp`
+    pub end_timestamp: i64,
+    /// Duration of the window in seconds
+    pub window_seconds: u32,
+    /// Max base tokens withdrawn per window
+    pub max_tokens_per_window: u64,
+    /// Max quote value withdrawn per window, in quote atoms
+    pub max_quote_per_window: u64,
+    /// Which withdrawal routes the recipient may use while the caps are active
+    pub withdrawal_mode: WithdrawalMode,
+}
+
+#[derive(AnchorSerialize, AnchorDeserialize, Debug, Clone, Copy, PartialEq, Eq, InitSpace)]
+pub enum WithdrawalMode {
+    Tokens,
+    Sell,
+    Both,
+}
+
+/// What the two parties agree on; the program supplies `start_timestamp`
+#[derive(AnchorSerialize, AnchorDeserialize, Debug, Clone, Copy, PartialEq, Eq, InitSpace)]
+pub struct LimitsParams {
+    pub end_timestamp: i64,
+    pub window_seconds: u32,
+    pub max_tokens_per_window: u64,
+    pub max_quote_per_window: u64,
+    pub withdrawal_mode: WithdrawalMode,
 }

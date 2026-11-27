@@ -2,7 +2,7 @@
   "address": "pPV2pfrxnmstSb9j7kEeCLny5BGj6SNwCWGd6xbGGzz",
   "metadata": {
     "name": "performance_package_v2",
-    "version": "0.7.0",
+    "version": "0.7.1",
     "spec": "0.1.0",
     "description": "Created with Anchor"
   },
@@ -1053,6 +1053,66 @@
       "code": 6020,
       "name": "StaleChangeRequest",
       "msg": "Change request is stale: PP was recreated or the proposing party has changed"
+    },
+    {
+      "code": 6021,
+      "name": "AccountNotMigrated",
+      "msg": "Account has not been resized to the current layout"
+    },
+    {
+      "code": 6022,
+      "name": "InvariantViolated",
+      "msg": "An invariant was violated. You should get in contact with the MetaDAO team if you see this"
+    },
+    {
+      "code": 6023,
+      "name": "InvalidWithdrawalLimits",
+      "msg": "Withdrawal limits must have non-zero caps, a future end, and a window of at least one second"
+    },
+    {
+      "code": 6024,
+      "name": "InsufficientWithdrawableBalance",
+      "msg": "Amount exceeds the withdrawable balance"
+    },
+    {
+      "code": 6025,
+      "name": "TokenWindowLimitExceeded",
+      "msg": "Token cap for the current window exceeded"
+    },
+    {
+      "code": 6026,
+      "name": "QuoteWindowLimitExceeded",
+      "msg": "Quote cap for the current window exceeded"
+    },
+    {
+      "code": 6027,
+      "name": "InvalidPriceObservation",
+      "msg": "Oracle price observation is missing or zero"
+    },
+    {
+      "code": 6028,
+      "name": "WithdrawTokensDisabled",
+      "msg": "Token withdrawals are disabled by the withdrawal mode"
+    },
+    {
+      "code": 6029,
+      "name": "WithdrawViaSellDisabled",
+      "msg": "Sell withdrawals are disabled by the withdrawal mode"
+    },
+    {
+      "code": 6030,
+      "name": "OracleMintMismatch",
+      "msg": "Oracle Dao's base mint must be the package's mint"
+    },
+    {
+      "code": 6031,
+      "name": "MaxQuoteValueExceeded",
+      "msg": "Withdrawal is valued above the recipient's maximum quote value"
+    },
+    {
+      "code": 6032,
+      "name": "LimitsRequireFutarchyOracle",
+      "msg": "Withdrawal limits require a FutarchyTwap oracle reader"
     }
   ],
   "types": [
@@ -1305,6 +1365,19 @@
                 }
               }
             }
+          },
+          {
+            "name": "new_unlock_terms",
+            "docs": [
+              "New cliff and withdrawal limits (if changing); `limits: None` leaves the package uncapped"
+            ],
+            "type": {
+              "option": {
+                "defined": {
+                  "name": "UnlockTerms"
+                }
+              }
+            }
           }
         ]
       }
@@ -1356,6 +1429,41 @@
           {
             "name": "min_unlock_timestamp",
             "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "LimitsParams",
+      "docs": [
+        "What the two parties agree on; the program supplies `start_timestamp`"
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "end_timestamp",
+            "type": "i64"
+          },
+          {
+            "name": "window_seconds",
+            "type": "u32"
+          },
+          {
+            "name": "max_tokens_per_window",
+            "type": "u64"
+          },
+          {
+            "name": "max_quote_per_window",
+            "type": "u64"
+          },
+          {
+            "name": "withdrawal_mode",
+            "type": {
+              "defined": {
+                "name": "WithdrawalMode"
+              }
+            }
           }
         ]
       }
@@ -1586,7 +1694,7 @@
           {
             "name": "total_rewards_paid_out",
             "docs": [
-              "Cumulative tokens minted to the recipient"
+              "Cumulative tokens minted to the recipient by withdrawals and the close payout"
             ],
             "type": "u64"
           },
@@ -1610,6 +1718,26 @@
               "PDA bump"
             ],
             "type": "u8"
+          },
+          {
+            "name": "total_rewards_unlocked",
+            "docs": [
+              "Cumulative tokens unlocked by complete_unlock; withdrawals mint against it"
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "withdrawal_policy",
+            "docs": [
+              "`None` means uncapped, and so do expired limits"
+            ],
+            "type": {
+              "option": {
+                "defined": {
+                  "name": "WithdrawalPolicy"
+                }
+              }
+            }
           }
         ]
       }
@@ -1916,6 +2044,161 @@
           }
         ]
       }
+    },
+    {
+      "name": "UnlockTerms",
+      "docs": [
+        "The unlock cliff and the withdrawal limits, which change together"
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "min_unlock_timestamp",
+            "docs": [
+              "Can't start unlock before this time"
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "limits",
+            "docs": [
+              "`None` leaves the package uncapped"
+            ],
+            "type": {
+              "option": {
+                "defined": {
+                  "name": "LimitsParams"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "WindowUsage",
+      "docs": [
+        "Usage in the window the last withdrawal fell in"
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "window_index",
+            "docs": [
+              "`(now - limits.start_timestamp) / limits.window_seconds` at the last withdrawal"
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "tokens_used",
+            "type": "u64"
+          },
+          {
+            "name": "quote_used",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "WithdrawalLimits",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "start_timestamp",
+            "docs": [
+              "Anchor for window boundaries; set by the program when limits take effect or `window_seconds` changes"
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "end_timestamp",
+            "docs": [
+              "Caps apply while `now < end_timestamp`"
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "window_seconds",
+            "docs": [
+              "Duration of the window in seconds"
+            ],
+            "type": "u32"
+          },
+          {
+            "name": "max_tokens_per_window",
+            "docs": [
+              "Max base tokens withdrawn per window"
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "max_quote_per_window",
+            "docs": [
+              "Max quote value withdrawn per window, in quote atoms"
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "withdrawal_mode",
+            "docs": [
+              "Which withdrawal routes the recipient may use while the caps are active"
+            ],
+            "type": {
+              "defined": {
+                "name": "WithdrawalMode"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "WithdrawalMode",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Tokens"
+          },
+          {
+            "name": "Sell"
+          },
+          {
+            "name": "Both"
+          }
+        ]
+      }
+    },
+    {
+      "name": "WithdrawalPolicy",
+      "docs": [
+        "The agreed limits together with the usage they are enforced against"
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "limits",
+            "type": {
+              "defined": {
+                "name": "WithdrawalLimits"
+              }
+            }
+          },
+          {
+            "name": "usage",
+            "type": {
+              "defined": {
+                "name": "WindowUsage"
+              }
+            }
+          }
+        ]
+      }
     }
   ],
   "constants": [
@@ -1923,6 +2206,14 @@
       "name": "MAX_MIN_DURATION",
       "type": "u32",
       "value": "31536000"
+    },
+    {
+      "name": "PRICE_SCALE",
+      "docs": [
+        "Scale of oracle prices: quote atoms per base atom, times 1e12"
+      ],
+      "type": "u128",
+      "value": "1000000000000"
     }
   ]
 }

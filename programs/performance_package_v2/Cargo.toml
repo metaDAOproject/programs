@@ -1,6 +1,6 @@
 [package]
 name = "performance_package_v2"
-version = "0.7.0"
+version = "0.7.1"
 description = "Created with Anchor"
 edition = "2021"
 

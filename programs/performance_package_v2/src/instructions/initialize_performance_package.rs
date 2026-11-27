@@ -80,6 +80,8 @@ impl InitializePerformancePackage<'_> {
                 seq_num: 0,
                 create_key: ctx.accounts.create_key.key(),
                 bump: ctx.bumps.performance_package,
+                total_rewards_unlocked: 0,
+                withdrawal_policy: None,
             });
         let pp = &ctx.accounts.performance_package;
 

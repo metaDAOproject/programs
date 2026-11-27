@@ -17,6 +17,18 @@ export type PerformancePackageV2PackageStatus =
   IdlTypes<PerformancePackageV2Program>["packageStatus"];
 export type PerformancePackageV2ThresholdTranche =
   IdlTypes<PerformancePackageV2Program>["thresholdTranche"];
+export type PerformancePackageV2WithdrawalPolicy =
+  IdlTypes<PerformancePackageV2Program>["withdrawalPolicy"];
+export type PerformancePackageV2WithdrawalLimits =
+  IdlTypes<PerformancePackageV2Program>["withdrawalLimits"];
+export type PerformancePackageV2WindowUsage =
+  IdlTypes<PerformancePackageV2Program>["windowUsage"];
+export type PerformancePackageV2WithdrawalMode =
+  IdlTypes<PerformancePackageV2Program>["withdrawalMode"];
+export type PerformancePackageV2LimitsParams =
+  IdlTypes<PerformancePackageV2Program>["limitsParams"];
+export type PerformancePackageV2UnlockTerms =
+  IdlTypes<PerformancePackageV2Program>["unlockTerms"];
 
 // Event aliases are prefixed because several event names (UnlockStartedEvent,
 // UnlockCompletedEvent, ChangeProposedEvent, ChangeExecutedEvent) collide with

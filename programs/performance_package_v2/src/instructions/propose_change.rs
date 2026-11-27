@@ -90,6 +90,7 @@ impl ProposeChange<'_> {
             new_recipient: args.new_recipient,
             new_oracle_reader: args.new_oracle_reader.clone(),
             new_reward_function: args.new_reward_function.clone(),
+            new_unlock_terms: None,
         });
 
         // Increment seq_num for event tracking
