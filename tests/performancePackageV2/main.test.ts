@@ -5,6 +5,7 @@ import changeAuthority from "./unit/changeAuthority.test.js";
 import proposeChange from "./unit/proposeChange.test.js";
 import executeChange from "./unit/executeChange.test.js";
 import closePerformancePackage from "./unit/closePerformancePackage.test.js";
+import resizePerformancePackage from "./unit/resizePerformancePackage.test.js";
 import {
   MintGovernorClient,
   PerformancePackageV2Client,
@@ -29,4 +30,5 @@ export default function suite() {
   describe("#propose_change", proposeChange);
   describe("#execute_change", executeChange);
   describe("#close_performance_package", closePerformancePackage);
+  describe("#resize_performance_package", resizePerformancePackage);
 }

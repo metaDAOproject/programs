@@ -712,6 +712,35 @@
       ]
     },
     {
+      "name": "resize_performance_package",
+      "discriminator": [
+        99,
+        88,
+        136,
+        7,
+        47,
+        157,
+        30,
+        167
+      ],
+      "accounts": [
+        {
+          "name": "performance_package",
+          "writable": true
+        },
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "start_unlock",
       "discriminator": [
         53,
@@ -1062,7 +1091,7 @@
     {
       "code": 6022,
       "name": "InvariantViolated",
-      "msg": "An invariant was violated. You should get in contact with the MetaDAO team if you see this"
+      "msg": "An invariant was violated."
     },
     {
       "code": 6023,

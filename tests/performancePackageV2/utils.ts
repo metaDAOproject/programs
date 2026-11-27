@@ -22,6 +22,39 @@ import type {
   PerformancePackageV2RewardFunction,
 } from "@metadaoproject/programs";
 
+const OLD_PERFORMANCE_PACKAGE_SIZE = 564;
+
+// Rewrites a package as the 564-byte 0.7.0 layout, rent-exempt at that size.
+export async function writeOldLayoutPackage(
+  ctx: Mocha.Context,
+  performancePackage: PublicKey,
+): Promise<void> {
+  const ppClient: PerformancePackageV2Client = ctx.performancePackageV2;
+  const account = await ctx.banksClient.getAccount(performancePackage);
+  const rent = await ctx.banksClient.getRent();
+
+  // With the two 0.7.1 fields cleared the encoding ends in zero bytes, which is how 0.7.0 padded the account.
+  const encoded = await ppClient.program.coder.accounts.encode(
+    "performancePackage",
+    {
+      ...ppClient.program.coder.accounts.decode(
+        "performancePackage",
+        Buffer.from(account.data),
+      ),
+      totalRewardsUnlocked: new BN(0),
+      withdrawalPolicy: null,
+    },
+  );
+  const data = Buffer.alloc(OLD_PERFORMANCE_PACKAGE_SIZE);
+  encoded.copy(data);
+
+  ctx.context.setAccount(performancePackage, {
+    ...account,
+    lamports: Number(rent.minimumBalance(BigInt(OLD_PERFORMANCE_PACKAGE_SIZE))),
+    data,
+  });
+}
+
 /**
  * Creates a mint with the specified authority
  */

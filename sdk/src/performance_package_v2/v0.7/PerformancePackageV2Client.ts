@@ -303,4 +303,18 @@ export class PerformancePackageV2Client {
       rentDestination,
     });
   }
+
+  resizePerformancePackageIx({
+    performancePackage,
+    payer = this.provider.publicKey,
+  }: {
+    performancePackage: PublicKey;
+    payer?: PublicKey;
+  }) {
+    return this.program.methods.resizePerformancePackage().accountsPartial({
+      performancePackage,
+      payer,
+      systemProgram: SystemProgram.programId,
+    });
+  }
 }

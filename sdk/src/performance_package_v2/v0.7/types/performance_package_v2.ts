@@ -652,6 +652,26 @@ export type PerformancePackageV2 = {
       ];
     },
     {
+      name: "resizePerformancePackage";
+      discriminator: [99, 88, 136, 7, 47, 157, 30, 167];
+      accounts: [
+        {
+          name: "performancePackage";
+          writable: true;
+        },
+        {
+          name: "payer";
+          writable: true;
+          signer: true;
+        },
+        {
+          name: "systemProgram";
+          address: "11111111111111111111111111111111";
+        },
+      ];
+      args: [];
+    },
+    {
       name: "startUnlock";
       discriminator: [53, 202, 212, 31, 76, 178, 31, 123];
       accounts: [
@@ -894,7 +914,7 @@ export type PerformancePackageV2 = {
     {
       code: 6022;
       name: "invariantViolated";
-      msg: "An invariant was violated. You should get in contact with the MetaDAO team if you see this";
+      msg: "An invariant was violated.";
     },
     {
       code: 6023;
