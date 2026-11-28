@@ -70,25 +70,29 @@ export default function suite() {
 
   // Unlocks the package's full 1,000 tokens.
   async function unlockEverything(ctx: Mocha.Context) {
-    await ctx.createTokenAccount(mint, recipient.publicKey);
     await ppClient
       .startUnlockIx({ performancePackage, signer: recipient.publicKey })
       .signers([recipient])
       .rpc();
     await ctx.advanceBySeconds(1000);
-    await ppClient
-      .completeUnlockIx({
-        performancePackage,
-        mintGovernor,
-        mintAuthority,
-        mint,
-        recipient: recipient.publicKey,
-      })
-      .rpc();
+    await ppClient.completeUnlockIx({ performancePackage }).rpc();
+  }
+
+  function withdrawEverythingIx() {
+    return ppClient.withdrawTokensIx({
+      performancePackage,
+      mint,
+      mintGovernor,
+      mintAuthority,
+      recipient: recipient.publicKey,
+      amount: new BN(1_000_000_000),
+    });
   }
 
   it("migrates a package from the 0.7.0 layout", async function () {
+    // 0.7.0 minted every token as it unlocked, so a package from then has all of them paid out.
     await unlockEverything(this);
+    await withdrawEverythingIx().signers([recipient]).rpc();
     const before = await ppClient.fetchPerformancePackage(performancePackage);
     assert.equal(before.totalRewardsPaidOut.toString(), "1000000000");
 
@@ -218,10 +222,12 @@ export default function suite() {
   });
 
   // Runs the instruction on a 564-byte package, expects AccountNotMigrated, then resizes the package and runs it again.
+  // `afterResize` runs between the resize and the second attempt.
   async function assertGatedUntilResized(
     ctx: Mocha.Context,
     buildIx: () => any,
     signers: Keypair[] = [],
+    afterResize: () => Promise<void> = async () => {},
   ) {
     await writeOldLayoutPackage(ctx, performancePackage);
 
@@ -232,6 +238,7 @@ export default function suite() {
     await buildIx().signers(signers).rpc().then(callbacks[0], callbacks[1]);
 
     await ppClient.resizePerformancePackageIx({ performancePackage }).rpc();
+    await afterResize();
 
     await buildIx()
       .preInstructions([
@@ -258,7 +265,6 @@ export default function suite() {
   });
 
   it("gates complete_unlock until the package is resized", async function () {
-    await this.createTokenAccount(mint, recipient.publicKey);
     await ppClient
       .startUnlockIx({ performancePackage, signer: recipient.publicKey })
       .signers([recipient])
@@ -266,17 +272,24 @@ export default function suite() {
     await this.advanceBySeconds(1000);
 
     await assertGatedUntilResized(this, () =>
-      ppClient.completeUnlockIx({
-        performancePackage,
-        mintGovernor,
-        mintAuthority,
-        mint,
-        recipient: recipient.publicKey,
-      }),
+      ppClient.completeUnlockIx({ performancePackage }),
     );
 
     const after = await ppClient.fetchPerformancePackage(performancePackage);
     assert.isDefined(after.status.locked);
+    assert.equal(after.totalRewardsUnlocked.toString(), "1000000000");
+  });
+
+  it("gates withdraw_tokens until the package is resized", async function () {
+    await assertGatedUntilResized(
+      this,
+      withdrawEverythingIx,
+      [recipient],
+      // A resized package starts with nothing withdrawable, so the second attempt needs an unlock first.
+      () => unlockEverything(this),
+    );
+
+    const after = await ppClient.fetchPerformancePackage(performancePackage);
     assert.equal(after.totalRewardsPaidOut.toString(), "1000000000");
   });
 

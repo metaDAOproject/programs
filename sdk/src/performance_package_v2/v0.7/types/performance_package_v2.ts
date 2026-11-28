@@ -225,122 +225,8 @@ export type PerformancePackageV2 = {
           };
         },
         {
-          name: "mintGovernor";
-          writable: true;
-        },
-        {
-          name: "mintAuthority";
-          writable: true;
-        },
-        {
-          name: "mint";
-          writable: true;
-        },
-        {
-          name: "recipientAta";
-          writable: true;
-          pda: {
-            seeds: [
-              {
-                kind: "account";
-                path: "performance_package.recipient";
-                account: "performancePackage";
-              },
-              {
-                kind: "const";
-                value: [
-                  6,
-                  221,
-                  246,
-                  225,
-                  215,
-                  101,
-                  161,
-                  147,
-                  217,
-                  203,
-                  225,
-                  70,
-                  206,
-                  235,
-                  121,
-                  172,
-                  28,
-                  180,
-                  133,
-                  237,
-                  95,
-                  91,
-                  55,
-                  145,
-                  58,
-                  140,
-                  245,
-                  133,
-                  126,
-                  255,
-                  0,
-                  169,
-                ];
-              },
-              {
-                kind: "account";
-                path: "mint";
-              },
-            ];
-            program: {
-              kind: "const";
-              value: [
-                140,
-                151,
-                37,
-                143,
-                78,
-                36,
-                137,
-                241,
-                187,
-                61,
-                16,
-                41,
-                20,
-                142,
-                13,
-                131,
-                11,
-                90,
-                19,
-                153,
-                218,
-                255,
-                16,
-                132,
-                4,
-                142,
-                123,
-                216,
-                219,
-                233,
-                248,
-                89,
-              ];
-            };
-          };
-        },
-        {
           name: "signer";
           signer: true;
-        },
-        {
-          name: "tokenProgram";
-          address: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
-        },
-        {
-          name: "mintGovernorProgram";
-          address: "gvnr27cVeyW3AVf3acL7VCJ5WjGAphytnsgcK1feHyH";
-        },
-        {
-          name: "mintGovernorEventAuthority";
         },
         {
           name: "eventAuthority";
@@ -771,6 +657,264 @@ export type PerformancePackageV2 = {
       ];
       args: [];
     },
+    {
+      name: "withdrawTokens";
+      discriminator: [2, 4, 225, 61, 19, 182, 106, 170];
+      accounts: [
+        {
+          name: "performancePackage";
+          writable: true;
+          pda: {
+            seeds: [
+              {
+                kind: "const";
+                value: [
+                  112,
+                  101,
+                  114,
+                  102,
+                  111,
+                  114,
+                  109,
+                  97,
+                  110,
+                  99,
+                  101,
+                  95,
+                  112,
+                  97,
+                  99,
+                  107,
+                  97,
+                  103,
+                  101,
+                ];
+              },
+              {
+                kind: "account";
+                path: "performance_package.create_key";
+                account: "performancePackage";
+              },
+            ];
+          };
+        },
+        {
+          name: "dao";
+          optional: true;
+        },
+        {
+          name: "mintGovernor";
+          writable: true;
+          relations: ["performancePackage"];
+        },
+        {
+          name: "mintAuthority";
+          writable: true;
+          relations: ["performancePackage"];
+        },
+        {
+          name: "mint";
+          writable: true;
+          relations: ["performancePackage"];
+        },
+        {
+          name: "recipientTokenAccount";
+          docs: [
+            "The recipient's ATA the tokens are minted into - created if needed",
+          ];
+          writable: true;
+          pda: {
+            seeds: [
+              {
+                kind: "account";
+                path: "recipient";
+              },
+              {
+                kind: "const";
+                value: [
+                  6,
+                  221,
+                  246,
+                  225,
+                  215,
+                  101,
+                  161,
+                  147,
+                  217,
+                  203,
+                  225,
+                  70,
+                  206,
+                  235,
+                  121,
+                  172,
+                  28,
+                  180,
+                  133,
+                  237,
+                  95,
+                  91,
+                  55,
+                  145,
+                  58,
+                  140,
+                  245,
+                  133,
+                  126,
+                  255,
+                  0,
+                  169,
+                ];
+              },
+              {
+                kind: "account";
+                path: "mint";
+              },
+            ];
+            program: {
+              kind: "const";
+              value: [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89,
+              ];
+            };
+          };
+        },
+        {
+          name: "recipient";
+          docs: ["Only the recipient can withdraw"];
+          signer: true;
+          relations: ["performancePackage"];
+        },
+        {
+          name: "payer";
+          docs: ["Payer for creating the ATA if needed"];
+          writable: true;
+          signer: true;
+        },
+        {
+          name: "mintGovernorProgram";
+          address: "gvnr27cVeyW3AVf3acL7VCJ5WjGAphytnsgcK1feHyH";
+        },
+        {
+          name: "mintGovernorEventAuthority";
+          pda: {
+            seeds: [
+              {
+                kind: "const";
+                value: [
+                  95,
+                  95,
+                  101,
+                  118,
+                  101,
+                  110,
+                  116,
+                  95,
+                  97,
+                  117,
+                  116,
+                  104,
+                  111,
+                  114,
+                  105,
+                  116,
+                  121,
+                ];
+              },
+            ];
+            program: {
+              kind: "account";
+              path: "mintGovernorProgram";
+            };
+          };
+        },
+        {
+          name: "systemProgram";
+          address: "11111111111111111111111111111111";
+        },
+        {
+          name: "tokenProgram";
+          address: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
+        },
+        {
+          name: "associatedTokenProgram";
+          address: "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL";
+        },
+        {
+          name: "eventAuthority";
+          pda: {
+            seeds: [
+              {
+                kind: "const";
+                value: [
+                  95,
+                  95,
+                  101,
+                  118,
+                  101,
+                  110,
+                  116,
+                  95,
+                  97,
+                  117,
+                  116,
+                  104,
+                  111,
+                  114,
+                  105,
+                  116,
+                  121,
+                ];
+              },
+            ];
+          };
+        },
+        {
+          name: "program";
+        },
+      ];
+      args: [
+        {
+          name: "args";
+          type: {
+            defined: {
+              name: "withdrawTokensArgs";
+            };
+          };
+        },
+      ];
+    },
   ];
   accounts: [
     {
@@ -810,6 +954,10 @@ export type PerformancePackageV2 = {
     {
       name: "performancePackageCreatedEvent";
       discriminator: [201, 17, 26, 145, 170, 42, 219, 154];
+    },
+    {
+      name: "tokensWithdrawnEvent";
+      discriminator: [226, 188, 19, 166, 84, 192, 103, 214];
     },
     {
       name: "unlockCompletedEvent";
@@ -1017,6 +1165,36 @@ export type PerformancePackageV2 = {
           {
             name: "ppCreatedAtTimestamp";
             type: "i64";
+          },
+        ];
+      };
+    },
+    {
+      name: "cappedWithdrawal";
+      docs: ["Present on a withdrawal that ran under active limits"];
+      type: {
+        kind: "struct";
+        fields: [
+          {
+            name: "price";
+            docs: [
+              "The price the withdrawal was valued at: the higher of the spot pool's observation and its reserve price",
+            ];
+            type: "u128";
+          },
+          {
+            name: "quoteValue";
+            docs: ["`amount` valued at that price, in quote atoms"];
+            type: "u64";
+          },
+          {
+            name: "usage";
+            docs: ["Window usage after this withdrawal"];
+            type: {
+              defined: {
+                name: "windowUsage";
+              };
+            };
           },
         ];
       };
@@ -1769,6 +1947,50 @@ export type PerformancePackageV2 = {
       };
     },
     {
+      name: "tokensWithdrawnEvent";
+      docs: ["Emitted by: `withdraw_tokens`"];
+      type: {
+        kind: "struct";
+        fields: [
+          {
+            name: "common";
+            type: {
+              defined: {
+                name: "commonFields";
+              };
+            };
+          },
+          {
+            name: "performancePackage";
+            type: "pubkey";
+          },
+          {
+            name: "recipient";
+            type: "pubkey";
+          },
+          {
+            name: "amount";
+            type: "u64";
+          },
+          {
+            name: "capped";
+            docs: ["`None` when no limits were active"];
+            type: {
+              option: {
+                defined: {
+                  name: "cappedWithdrawal";
+                };
+              };
+            };
+          },
+          {
+            name: "ppCreatedAtTimestamp";
+            type: "i64";
+          },
+        ];
+      };
+    },
+    {
       name: "unlockCompletedEvent";
       docs: ["Emitted by: `complete_unlock`"];
       type: {
@@ -1795,11 +2017,14 @@ export type PerformancePackageV2 = {
             type: "pubkey";
           },
           {
-            name: "amountMinted";
+            name: "amountUnlocked";
+            docs: [
+              "Tokens this unlock added; they are minted when the recipient withdraws",
+            ];
             type: "u64";
           },
           {
-            name: "totalRewardsPaidOut";
+            name: "totalRewardsUnlocked";
             docs: ["Cumulative after this unlock"];
             type: "u64";
           },
@@ -1889,6 +2114,25 @@ export type PerformancePackageV2 = {
           },
           {
             name: "quoteUsed";
+            type: "u64";
+          },
+        ];
+      };
+    },
+    {
+      name: "withdrawTokensArgs";
+      type: {
+        kind: "struct";
+        fields: [
+          {
+            name: "amount";
+            type: "u64";
+          },
+          {
+            name: "maxQuoteValue";
+            docs: [
+              "The most the withdrawal may be valued at, in quote atoms, while withdrawal limits are active",
+            ];
             type: "u64";
           },
         ];

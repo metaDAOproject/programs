@@ -252,122 +252,8 @@
           }
         },
         {
-          "name": "mint_governor",
-          "writable": true
-        },
-        {
-          "name": "mint_authority",
-          "writable": true
-        },
-        {
-          "name": "mint",
-          "writable": true
-        },
-        {
-          "name": "recipient_ata",
-          "writable": true,
-          "pda": {
-            "seeds": [
-              {
-                "kind": "account",
-                "path": "performance_package.recipient",
-                "account": "PerformancePackage"
-              },
-              {
-                "kind": "const",
-                "value": [
-                  6,
-                  221,
-                  246,
-                  225,
-                  215,
-                  101,
-                  161,
-                  147,
-                  217,
-                  203,
-                  225,
-                  70,
-                  206,
-                  235,
-                  121,
-                  172,
-                  28,
-                  180,
-                  133,
-                  237,
-                  95,
-                  91,
-                  55,
-                  145,
-                  58,
-                  140,
-                  245,
-                  133,
-                  126,
-                  255,
-                  0,
-                  169
-                ]
-              },
-              {
-                "kind": "account",
-                "path": "mint"
-              }
-            ],
-            "program": {
-              "kind": "const",
-              "value": [
-                140,
-                151,
-                37,
-                143,
-                78,
-                36,
-                137,
-                241,
-                187,
-                61,
-                16,
-                41,
-                20,
-                142,
-                13,
-                131,
-                11,
-                90,
-                19,
-                153,
-                218,
-                255,
-                16,
-                132,
-                4,
-                142,
-                123,
-                216,
-                219,
-                233,
-                248,
-                89
-              ]
-            }
-          }
-        },
-        {
           "name": "signer",
           "signer": true
-        },
-        {
-          "name": "token_program",
-          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
-        },
-        {
-          "name": "mint_governor_program",
-          "address": "gvnr27cVeyW3AVf3acL7VCJ5WjGAphytnsgcK1feHyH"
-        },
-        {
-          "name": "mint_governor_event_authority"
         },
         {
           "name": "event_authority",
@@ -857,6 +743,285 @@
         }
       ],
       "args": []
+    },
+    {
+      "name": "withdraw_tokens",
+      "discriminator": [
+        2,
+        4,
+        225,
+        61,
+        19,
+        182,
+        106,
+        170
+      ],
+      "accounts": [
+        {
+          "name": "performance_package",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  101,
+                  114,
+                  102,
+                  111,
+                  114,
+                  109,
+                  97,
+                  110,
+                  99,
+                  101,
+                  95,
+                  112,
+                  97,
+                  99,
+                  107,
+                  97,
+                  103,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "performance_package.create_key",
+                "account": "PerformancePackage"
+              }
+            ]
+          }
+        },
+        {
+          "name": "dao",
+          "optional": true
+        },
+        {
+          "name": "mint_governor",
+          "writable": true,
+          "relations": [
+            "performance_package"
+          ]
+        },
+        {
+          "name": "mint_authority",
+          "writable": true,
+          "relations": [
+            "performance_package"
+          ]
+        },
+        {
+          "name": "mint",
+          "writable": true,
+          "relations": [
+            "performance_package"
+          ]
+        },
+        {
+          "name": "recipient_token_account",
+          "docs": [
+            "The recipient's ATA the tokens are minted into - created if needed"
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "recipient"
+              },
+              {
+                "kind": "const",
+                "value": [
+                  6,
+                  221,
+                  246,
+                  225,
+                  215,
+                  101,
+                  161,
+                  147,
+                  217,
+                  203,
+                  225,
+                  70,
+                  206,
+                  235,
+                  121,
+                  172,
+                  28,
+                  180,
+                  133,
+                  237,
+                  95,
+                  91,
+                  55,
+                  145,
+                  58,
+                  140,
+                  245,
+                  133,
+                  126,
+                  255,
+                  0,
+                  169
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "recipient",
+          "docs": [
+            "Only the recipient can withdraw"
+          ],
+          "signer": true,
+          "relations": [
+            "performance_package"
+          ]
+        },
+        {
+          "name": "payer",
+          "docs": [
+            "Payer for creating the ATA if needed"
+          ],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "mint_governor_program",
+          "address": "gvnr27cVeyW3AVf3acL7VCJ5WjGAphytnsgcK1feHyH"
+        },
+        {
+          "name": "mint_governor_event_authority",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  95,
+                  95,
+                  101,
+                  118,
+                  101,
+                  110,
+                  116,
+                  95,
+                  97,
+                  117,
+                  116,
+                  104,
+                  111,
+                  114,
+                  105,
+                  116,
+                  121
+                ]
+              }
+            ],
+            "program": {
+              "kind": "account",
+              "path": "mint_governor_program"
+            }
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "associated_token_program",
+          "address": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
+        },
+        {
+          "name": "event_authority",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  95,
+                  95,
+                  101,
+                  118,
+                  101,
+                  110,
+                  116,
+                  95,
+                  97,
+                  117,
+                  116,
+                  104,
+                  111,
+                  114,
+                  105,
+                  116,
+                  121
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "program"
+        }
+      ],
+      "args": [
+        {
+          "name": "args",
+          "type": {
+            "defined": {
+              "name": "WithdrawTokensArgs"
+            }
+          }
+        }
+      ]
     }
   ],
   "accounts": [
@@ -977,6 +1142,19 @@
         42,
         219,
         154
+      ]
+    },
+    {
+      "name": "TokensWithdrawnEvent",
+      "discriminator": [
+        226,
+        188,
+        19,
+        166,
+        84,
+        192,
+        103,
+        214
       ]
     },
     {
@@ -1205,6 +1383,42 @@
           {
             "name": "pp_created_at_timestamp",
             "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "CappedWithdrawal",
+      "docs": [
+        "Present on a withdrawal that ran under active limits"
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "price",
+            "docs": [
+              "The price the withdrawal was valued at: the higher of the spot pool's observation and its reserve price"
+            ],
+            "type": "u128"
+          },
+          {
+            "name": "quote_value",
+            "docs": [
+              "`amount` valued at that price, in quote atoms"
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "usage",
+            "docs": [
+              "Window usage after this withdrawal"
+            ],
+            "type": {
+              "defined": {
+                "name": "WindowUsage"
+              }
+            }
           }
         ]
       }
@@ -2023,6 +2237,54 @@
       }
     },
     {
+      "name": "TokensWithdrawnEvent",
+      "docs": [
+        "Emitted by: `withdraw_tokens`"
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "common",
+            "type": {
+              "defined": {
+                "name": "CommonFields"
+              }
+            }
+          },
+          {
+            "name": "performance_package",
+            "type": "pubkey"
+          },
+          {
+            "name": "recipient",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "capped",
+            "docs": [
+              "`None` when no limits were active"
+            ],
+            "type": {
+              "option": {
+                "defined": {
+                  "name": "CappedWithdrawal"
+                }
+              }
+            }
+          },
+          {
+            "name": "pp_created_at_timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
       "name": "UnlockCompletedEvent",
       "docs": [
         "Emitted by: `complete_unlock`"
@@ -2051,11 +2313,14 @@
             "type": "pubkey"
           },
           {
-            "name": "amount_minted",
+            "name": "amount_unlocked",
+            "docs": [
+              "Tokens this unlock added; they are minted when the recipient withdraws"
+            ],
             "type": "u64"
           },
           {
-            "name": "total_rewards_paid_out",
+            "name": "total_rewards_unlocked",
             "docs": [
               "Cumulative after this unlock"
             ],
@@ -2155,6 +2420,25 @@
           },
           {
             "name": "quote_used",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "WithdrawTokensArgs",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "max_quote_value",
+            "docs": [
+              "The most the withdrawal may be valued at, in quote atoms, while withdrawal limits are active"
+            ],
             "type": "u64"
           }
         ]

@@ -1,6 +1,6 @@
 use anchor_lang::prelude::*;
 
-use crate::{OracleReader, RewardFunction};
+use crate::{OracleReader, RewardFunction, WindowUsage};
 
 /// Common fields included in all events for consistent metadata.
 #[derive(AnchorSerialize, AnchorDeserialize, Clone)]
@@ -44,9 +44,33 @@ pub struct UnlockCompletedEvent {
     pub performance_package: Pubkey,
     pub oracle_value: u128,
     pub recipient: Pubkey,
-    pub amount_minted: u64,
+    /// Tokens this unlock added; they are minted when the recipient withdraws
+    pub amount_unlocked: u64,
     /// Cumulative after this unlock
-    pub total_rewards_paid_out: u64,
+    pub total_rewards_unlocked: u64,
+    pub pp_created_at_timestamp: i64,
+}
+
+/// Present on a withdrawal that ran under active limits
+#[derive(AnchorSerialize, AnchorDeserialize, Debug, Clone, Copy)]
+pub struct CappedWithdrawal {
+    /// The price the withdrawal was valued at: the higher of the spot pool's observation and its reserve price
+    pub price: u128,
+    /// `amount` valued at that price, in quote atoms
+    pub quote_value: u64,
+    /// Window usage after this withdrawal
+    pub usage: WindowUsage,
+}
+
+/// Emitted by: `withdraw_tokens`
+#[event]
+pub struct TokensWithdrawnEvent {
+    pub common: CommonFields,
+    pub performance_package: Pubkey,
+    pub recipient: Pubkey,
+    pub amount: u64,
+    /// `None` when no limits were active
+    pub capped: Option<CappedWithdrawal>,
     pub pp_created_at_timestamp: i64,
 }
 

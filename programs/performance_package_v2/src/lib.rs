@@ -84,4 +84,9 @@ pub mod performance_package_v2 {
     pub fn resize_change_request(ctx: Context<ResizeChangeRequest>) -> Result<()> {
         ResizeChangeRequest::handle(ctx)
     }
+
+    #[access_control(ctx.accounts.validate(&args))]
+    pub fn withdraw_tokens(ctx: Context<WithdrawTokens>, args: WithdrawTokensArgs) -> Result<()> {
+        WithdrawTokens::handle(ctx, args)
+    }
 }

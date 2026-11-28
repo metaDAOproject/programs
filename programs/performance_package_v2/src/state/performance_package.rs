@@ -472,6 +472,15 @@ impl PerformancePackage {
         );
         Ok(())
     }
+
+    /// Tokens that have unlocked but have not yet been minted to the recipient.
+    pub fn withdrawable(&self) -> Result<u64> {
+        let withdrawable = self
+            .total_rewards_unlocked
+            .checked_sub(self.total_rewards_paid_out)
+            .ok_or(PerformancePackageError::InvariantViolated)?;
+        Ok(withdrawable)
+    }
 }
 
 /// The 0.7.0 layout, decoded by the resize before an account is migrated

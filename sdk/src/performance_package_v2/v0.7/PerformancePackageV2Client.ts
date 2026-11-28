@@ -1,6 +1,7 @@
 import { AnchorProvider, Program } from "@anchor-lang/core";
 import { AccountInfo, PublicKey, SystemProgram } from "@solana/web3.js";
 import {
+  ASSOCIATED_TOKEN_PROGRAM_ID,
   TOKEN_PROGRAM_ID,
   getAssociatedTokenAddressSync,
 } from "@solana/spl-token";
@@ -21,6 +22,8 @@ import type {
   PerformancePackageV2OracleReader,
   PerformancePackageV2RewardFunction,
 } from "./types/index.js";
+
+const MAX_U64 = new BN("18446744073709551615");
 
 export type CreatePerformancePackageV2ClientParams = {
   provider: AnchorProvider;
@@ -172,37 +175,16 @@ export class PerformancePackageV2Client {
 
   completeUnlockIx({
     performancePackage,
-    mintGovernor,
-    mintAuthority,
-    mint,
-    recipient,
     signer = this.provider.publicKey,
     dao,
   }: {
     performancePackage: PublicKey;
-    mintGovernor: PublicKey;
-    mintAuthority: PublicKey;
-    mint: PublicKey;
-    recipient: PublicKey;
     signer?: PublicKey;
     dao?: PublicKey;
   }) {
-    const recipientAta = getAssociatedTokenAddressSync(mint, recipient, true);
-
-    const [mintGovernorEventAuthority] = getEventAuthorityAddr(
-      MINT_GOVERNOR_V0_7_PROGRAM_ID,
-    );
-
     const builder = this.program.methods.completeUnlock().accountsPartial({
       performancePackage,
-      mintGovernor,
-      mintAuthority,
-      mint,
-      recipientAta,
       signer,
-      tokenProgram: TOKEN_PROGRAM_ID,
-      mintGovernorProgram: MINT_GOVERNOR_V0_7_PROGRAM_ID,
-      mintGovernorEventAuthority,
     });
 
     if (dao) {
@@ -212,6 +194,55 @@ export class PerformancePackageV2Client {
     }
 
     return builder;
+  }
+
+  // The Dao is only read while withdrawal limits are active.
+  withdrawTokensIx({
+    performancePackage,
+    mint,
+    mintGovernor,
+    mintAuthority,
+    recipient,
+    amount,
+    maxQuoteValue = MAX_U64,
+    dao = null,
+    payer = this.provider.publicKey,
+  }: {
+    performancePackage: PublicKey;
+    mint: PublicKey;
+    mintGovernor: PublicKey;
+    mintAuthority: PublicKey;
+    recipient: PublicKey;
+    amount: BN;
+    maxQuoteValue?: BN;
+    dao?: PublicKey | null;
+    payer?: PublicKey;
+  }) {
+    const [mintGovernorEventAuthority] = getEventAuthorityAddr(
+      MINT_GOVERNOR_V0_7_PROGRAM_ID,
+    );
+
+    return this.program.methods
+      .withdrawTokens({ amount, maxQuoteValue })
+      .accountsPartial({
+        performancePackage,
+        dao,
+        mintGovernor,
+        mintAuthority,
+        mint,
+        recipientTokenAccount: getAssociatedTokenAddressSync(
+          mint,
+          recipient,
+          true,
+        ),
+        recipient,
+        payer,
+        mintGovernorProgram: MINT_GOVERNOR_V0_7_PROGRAM_ID,
+        mintGovernorEventAuthority,
+        systemProgram: SystemProgram.programId,
+        tokenProgram: TOKEN_PROGRAM_ID,
+        associatedTokenProgram: ASSOCIATED_TOKEN_PROGRAM_ID,
+      });
   }
 
   changeAuthorityIx({

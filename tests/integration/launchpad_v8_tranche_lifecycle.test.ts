@@ -47,7 +47,7 @@ export default async function suite() {
     );
   });
 
-  it("trades the AMM up through every tranche and unlocks the full performance package", async function () {
+  it("trades the AMM up through every tranche, unlocking and withdrawing the full performance package", async function () {
     // 620 cranking swaps + 5 unlock cycles. Bankrun is fast but JS RPC
     // overhead per tx still adds up; give it 5 minutes.
     this.timeout(5 * 60 * 1000);
@@ -368,8 +368,6 @@ export default async function suite() {
       }
     };
 
-    const granteeAta = await this.createTokenAccount(META, grantee.publicKey);
-
     const ppAmount = performancePackageTokenAmount;
     const fifth = ppAmount.divn(5); // 1M × 1e6
 
@@ -398,33 +396,56 @@ export default async function suite() {
       await launchpadClient.performancePackageV2
         .completeUnlockIx({
           performancePackage: performancePackageAddr,
-          mintGovernor: mintGovernorAddr,
-          mintAuthority: ppMintAuthorityAddr,
-          mint: META,
-          recipient: grantee.publicKey,
           signer: grantee.publicKey,
           dao,
         })
         .signers([grantee])
         .rpc();
 
-      const granteeBalance = await this.getTokenBalance(
-        META,
-        grantee.publicKey,
-      );
-      assert.equal(granteeBalance.toString(), expectedCumulative.toString());
-
-      const pp =
+      // The unlock is only recorded; the grantee's tokens are minted by the withdrawal.
+      let pp =
         await launchpadClient.performancePackageV2.fetchPerformancePackage(
           performancePackageAddr,
         );
       assert.equal(
-        pp.totalRewardsPaidOut.toString(),
+        pp.totalRewardsUnlocked.toString(),
         expectedCumulative.toString(),
+      );
+      assert.equal(
+        pp.totalRewardsPaidOut.toString(),
+        expectedCumulative.sub(fifth).toString(),
       );
       assert.deepEqual(pp.status, { locked: {} });
       assert.equal(pp.oracleReader.futarchyTwap.startValue.toString(), "0");
       assert.equal(pp.oracleReader.futarchyTwap.endValue.toString(), "0");
+      assert.equal(
+        (await this.getTokenBalance(META, grantee.publicKey)).toString(),
+        expectedCumulative.sub(fifth).toString(),
+      );
+
+      await launchpadClient.performancePackageV2
+        .withdrawTokensIx({
+          performancePackage: performancePackageAddr,
+          mint: META,
+          mintGovernor: mintGovernorAddr,
+          mintAuthority: ppMintAuthorityAddr,
+          recipient: grantee.publicKey,
+          amount: fifth,
+        })
+        .signers([grantee])
+        .rpc();
+
+      pp = await launchpadClient.performancePackageV2.fetchPerformancePackage(
+        performancePackageAddr,
+      );
+      assert.equal(
+        pp.totalRewardsPaidOut.toString(),
+        expectedCumulative.toString(),
+      );
+      assert.equal(
+        (await this.getTokenBalance(META, grantee.publicKey)).toString(),
+        expectedCumulative.toString(),
+      );
     };
 
     await runUnlockCycle(2, fifth.muln(1));

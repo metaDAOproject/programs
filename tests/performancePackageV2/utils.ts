@@ -87,6 +87,39 @@ export async function writeOldLayoutChangeRequest(
   });
 }
 
+// Offsets of the spot pool's TWAP oracle inside a Dao account: the discriminator
+// and the pool-state variant tag take 9 bytes, then come the aggregator (u128)
+// and the last updated timestamp (i64).
+const DAO_AGGREGATOR_OFFSET = 9;
+const DAO_LAST_UPDATED_OFFSET = DAO_AGGREGATOR_OFFSET + 16;
+
+// Sets the aggregator of a Dao's spot pool and stamps it as updated now, so the
+// program reads exactly this value until the clock moves.
+export async function setDaoOracle(
+  ctx: Mocha.Context,
+  dao: PublicKey,
+  { aggregator }: { aggregator: bigint },
+): Promise<void> {
+  const account = await ctx.banksClient.getAccount(dao);
+  const data = Buffer.from(account.data);
+
+  data.writeBigUInt64LE(aggregator & ((1n << 64n) - 1n), DAO_AGGREGATOR_OFFSET);
+  data.writeBigUInt64LE(aggregator >> 64n, DAO_AGGREGATOR_OFFSET + 8);
+  data.writeBigInt64LE(
+    (await ctx.banksClient.getClock()).unixTimestamp,
+    DAO_LAST_UPDATED_OFFSET,
+  );
+
+  ctx.context.setAccount(dao, { ...account, data });
+
+  // Read the Dao back through the SDK so stale offsets fail loudly
+  const state = (await ctx.futarchy.getDao(dao)).amm.state as any;
+  const pool = state.spot?.spot ?? state.futarchy.spot;
+  if (pool.oracle.aggregator.toString() !== aggregator.toString()) {
+    throw new Error("setDaoOracle wrote to the wrong offsets");
+  }
+}
+
 /**
  * Creates a mint with the specified authority
  */
