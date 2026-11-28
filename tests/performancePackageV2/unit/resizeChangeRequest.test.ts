@@ -1,9 +1,4 @@
-import {
-  ComputeBudgetProgram,
-  Keypair,
-  PublicKey,
-  SystemProgram,
-} from "@solana/web3.js";
+import { Keypair, PublicKey, SystemProgram } from "@solana/web3.js";
 import BN from "bn.js";
 import { assert } from "chai";
 import {
@@ -231,12 +226,7 @@ export default function suite() {
       .resizeChangeRequestIx({ changeRequest: recipientChange })
       .rpc();
 
-    await executeChangeIx()
-      .preInstructions([
-        // The compute-unit price makes this transaction's hash differ from the failed attempt's.
-        ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 1 }),
-      ])
-      .rpc();
+    await executeChangeIx().rpc();
 
     const after = await ppClient.fetchPerformancePackage(performancePackage);
     assert.equal(after.recipient.toBase58(), newRecipient.toBase58());

@@ -1,9 +1,4 @@
-import {
-  ComputeBudgetProgram,
-  Keypair,
-  PublicKey,
-  SystemProgram,
-} from "@solana/web3.js";
+import { Keypair, PublicKey, SystemProgram } from "@solana/web3.js";
 import BN from "bn.js";
 import { assert } from "chai";
 import {
@@ -240,13 +235,7 @@ export default function suite() {
     await ppClient.resizePerformancePackageIx({ performancePackage }).rpc();
     await afterResize();
 
-    await buildIx()
-      .preInstructions([
-        // The compute-unit price makes this transaction's hash differ from the failed attempt's.
-        ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 1 }),
-      ])
-      .signers(signers)
-      .rpc();
+    await buildIx().signers(signers).rpc();
   }
 
   it("gates start_unlock until the package is resized", async function () {
