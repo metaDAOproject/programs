@@ -1,4 +1,9 @@
-import { Keypair, PublicKey, SystemProgram } from "@solana/web3.js";
+import {
+  ComputeBudgetProgram,
+  Keypair,
+  PublicKey,
+  SystemProgram,
+} from "@solana/web3.js";
 import BN from "bn.js";
 import { assert } from "chai";
 import {
@@ -192,5 +197,49 @@ export default function suite() {
       .resizeChangeRequestIx({ changeRequest })
       .rpc()
       .then(callbacks[0], callbacks[1]);
+  });
+
+  it("gates execute_change until the request is resized", async function () {
+    // A request that fills all 458 bytes fails Anchor's decode before the gate runs, so this one changes only the recipient.
+    const newRecipient = Keypair.generate().publicKey;
+    const pdaNonce = 2;
+    await ppClient
+      .proposeChangeIx({ performancePackage, pdaNonce, newRecipient })
+      .rpc();
+    const [recipientChange] = ppClient.getChangeRequestAddr(
+      performancePackage,
+      this.payer.publicKey,
+      pdaNonce,
+    );
+    await writeOldLayoutChangeRequest(this, recipientChange);
+    const old = await this.banksClient.getAccount(recipientChange);
+    assert.equal(old.data.length, OLD_SIZE);
+
+    const executeChangeIx = () =>
+      ppClient.executeChangeIx({
+        performancePackage,
+        changeRequest: recipientChange,
+      });
+
+    const callbacks = expectError(
+      "AccountNotMigrated",
+      "executed a request that was not resized",
+    );
+    await executeChangeIx().rpc().then(callbacks[0], callbacks[1]);
+
+    await ppClient
+      .resizeChangeRequestIx({ changeRequest: recipientChange })
+      .rpc();
+
+    await executeChangeIx()
+      .preInstructions([
+        // The compute-unit price makes this transaction's hash differ from the failed attempt's.
+        ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 1 }),
+      ])
+      .rpc();
+
+    const after = await ppClient.fetchPerformancePackage(performancePackage);
+    assert.equal(after.recipient.toBase58(), newRecipient.toBase58());
+    assert.isNull(await this.banksClient.getAccount(recipientChange));
   });
 }

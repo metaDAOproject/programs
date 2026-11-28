@@ -1,4 +1,9 @@
-import { Keypair, PublicKey, SystemProgram } from "@solana/web3.js";
+import {
+  ComputeBudgetProgram,
+  Keypair,
+  PublicKey,
+  SystemProgram,
+} from "@solana/web3.js";
 import BN from "bn.js";
 import { assert } from "chai";
 import {
@@ -210,5 +215,132 @@ export default function suite() {
       .resizePerformancePackageIx({ performancePackage })
       .rpc()
       .then(callbacks[0], callbacks[1]);
+  });
+
+  // Runs the instruction on a 564-byte package, expects AccountNotMigrated, then resizes the package and runs it again.
+  async function assertGatedUntilResized(
+    ctx: Mocha.Context,
+    buildIx: () => any,
+    signers: Keypair[] = [],
+  ) {
+    await writeOldLayoutPackage(ctx, performancePackage);
+
+    const callbacks = expectError(
+      "AccountNotMigrated",
+      "ran an instruction on a package that was not resized",
+    );
+    await buildIx().signers(signers).rpc().then(callbacks[0], callbacks[1]);
+
+    await ppClient.resizePerformancePackageIx({ performancePackage }).rpc();
+
+    await buildIx()
+      .preInstructions([
+        // The compute-unit price makes this transaction's hash differ from the failed attempt's.
+        ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 1 }),
+      ])
+      .signers(signers)
+      .rpc();
+  }
+
+  it("gates start_unlock until the package is resized", async function () {
+    await assertGatedUntilResized(
+      this,
+      () =>
+        ppClient.startUnlockIx({
+          performancePackage,
+          signer: recipient.publicKey,
+        }),
+      [recipient],
+    );
+
+    const after = await ppClient.fetchPerformancePackage(performancePackage);
+    assert.isDefined(after.status.unlocking);
+  });
+
+  it("gates complete_unlock until the package is resized", async function () {
+    await this.createTokenAccount(mint, recipient.publicKey);
+    await ppClient
+      .startUnlockIx({ performancePackage, signer: recipient.publicKey })
+      .signers([recipient])
+      .rpc();
+    await this.advanceBySeconds(1000);
+
+    await assertGatedUntilResized(this, () =>
+      ppClient.completeUnlockIx({
+        performancePackage,
+        mintGovernor,
+        mintAuthority,
+        mint,
+        recipient: recipient.publicKey,
+      }),
+    );
+
+    const after = await ppClient.fetchPerformancePackage(performancePackage);
+    assert.isDefined(after.status.locked);
+    assert.equal(after.totalRewardsPaidOut.toString(), "1000000000");
+  });
+
+  it("gates change_authority until the package is resized", async function () {
+    const newAuthority = Keypair.generate().publicKey;
+
+    await assertGatedUntilResized(this, () =>
+      ppClient.changeAuthorityIx({ performancePackage, newAuthority }),
+    );
+
+    const after = await ppClient.fetchPerformancePackage(performancePackage);
+    assert.equal(after.authority.toBase58(), newAuthority.toBase58());
+  });
+
+  it("gates propose_change until the package is resized", async function () {
+    const newRecipient = Keypair.generate().publicKey;
+    const pdaNonce = 1;
+
+    await assertGatedUntilResized(this, () =>
+      ppClient.proposeChangeIx({ performancePackage, pdaNonce, newRecipient }),
+    );
+
+    const [changeRequest] = ppClient.getChangeRequestAddr(
+      performancePackage,
+      this.payer.publicKey,
+      pdaNonce,
+    );
+    const stored = await ppClient.fetchChangeRequest(changeRequest);
+    assert.equal(stored.newRecipient.toBase58(), newRecipient.toBase58());
+  });
+
+  it("gates execute_change until the package is resized", async function () {
+    const newRecipient = Keypair.generate().publicKey;
+    const pdaNonce = 1;
+    await ppClient
+      .proposeChangeIx({ performancePackage, pdaNonce, newRecipient })
+      .rpc();
+    const [changeRequest] = ppClient.getChangeRequestAddr(
+      performancePackage,
+      this.payer.publicKey,
+      pdaNonce,
+    );
+
+    await assertGatedUntilResized(
+      this,
+      () =>
+        ppClient.executeChangeIx({
+          performancePackage,
+          changeRequest,
+          executor: recipient.publicKey,
+        }),
+      [recipient],
+    );
+
+    const after = await ppClient.fetchPerformancePackage(performancePackage);
+    assert.equal(after.recipient.toBase58(), newRecipient.toBase58());
+    assert.isNull(await this.banksClient.getAccount(changeRequest));
+  });
+
+  it("gates close_performance_package until the package is resized", async function () {
+    await assertGatedUntilResized(this, () =>
+      ppClient.closePerformancePackageIx({ performancePackage }),
+    );
+
+    assert.isNull(await this.banksClient.getAccount(performancePackage));
   });
 }

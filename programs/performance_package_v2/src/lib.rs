@@ -55,6 +55,7 @@ pub mod performance_package_v2 {
         CompleteUnlock::handle(ctx)
     }
 
+    #[access_control(ctx.accounts.validate())]
     pub fn change_authority(ctx: Context<ChangeAuthority>) -> Result<()> {
         ChangeAuthority::handle(ctx)
     }

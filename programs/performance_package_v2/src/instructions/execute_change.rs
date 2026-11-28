@@ -27,6 +27,9 @@ pub struct ExecuteChange<'info> {
 
 impl ExecuteChange<'_> {
     pub fn validate(&self) -> Result<()> {
+        PerformancePackage::assert_migrated(&self.performance_package.to_account_info())?;
+        ChangeRequest::assert_migrated(&self.change_request.to_account_info())?;
+
         let pp = &self.performance_package;
         let cr = &self.change_request;
         let executor = self.executor.key();
