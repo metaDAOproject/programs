@@ -652,6 +652,26 @@ export type PerformancePackageV2 = {
       ];
     },
     {
+      name: "resizeChangeRequest";
+      discriminator: [28, 64, 138, 244, 103, 186, 133, 21];
+      accounts: [
+        {
+          name: "changeRequest";
+          writable: true;
+        },
+        {
+          name: "payer";
+          writable: true;
+          signer: true;
+        },
+        {
+          name: "systemProgram";
+          address: "11111111111111111111111111111111";
+        },
+      ];
+      args: [];
+    },
+    {
       name: "resizePerformancePackage";
       discriminator: [99, 88, 136, 7, 47, 157, 30, 167];
       accounts: [

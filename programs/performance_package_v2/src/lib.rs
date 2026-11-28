@@ -78,4 +78,9 @@ pub mod performance_package_v2 {
     pub fn resize_performance_package(ctx: Context<ResizePerformancePackage>) -> Result<()> {
         ResizePerformancePackage::handle(ctx)
     }
+
+    #[access_control(ctx.accounts.validate())]
+    pub fn resize_change_request(ctx: Context<ResizeChangeRequest>) -> Result<()> {
+        ResizeChangeRequest::handle(ctx)
+    }
 }

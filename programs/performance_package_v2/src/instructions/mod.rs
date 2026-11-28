@@ -4,6 +4,7 @@ pub mod complete_unlock;
 pub mod execute_change;
 pub mod initialize_performance_package;
 pub mod propose_change;
+pub mod resize_change_request;
 pub mod resize_performance_package;
 pub mod start_unlock;
 
@@ -13,5 +14,6 @@ pub use complete_unlock::*;
 pub use execute_change::*;
 pub use initialize_performance_package::*;
 pub use propose_change::*;
+pub use resize_change_request::*;
 pub use resize_performance_package::*;
 pub use start_unlock::*;

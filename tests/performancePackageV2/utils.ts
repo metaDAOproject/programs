@@ -55,6 +55,38 @@ export async function writeOldLayoutPackage(
   });
 }
 
+const OLD_CHANGE_REQUEST_SIZE = 458;
+
+// Rewrites a change request as the 458-byte 0.7.0 layout, rent-exempt at that size.
+export async function writeOldLayoutChangeRequest(
+  ctx: Mocha.Context,
+  changeRequest: PublicKey,
+): Promise<void> {
+  const ppClient: PerformancePackageV2Client = ctx.performancePackageV2;
+  const account = await ctx.banksClient.getAccount(changeRequest);
+  const rent = await ctx.banksClient.getRent();
+
+  const encoded = await ppClient.program.coder.accounts.encode(
+    "changeRequest",
+    {
+      ...ppClient.program.coder.accounts.decode(
+        "changeRequest",
+        Buffer.from(account.data),
+      ),
+      newUnlockTerms: null,
+    },
+  );
+  // 0.7.0 had no unlock terms, so its encoding is this one without the final byte that marks them absent.
+  const data = Buffer.alloc(OLD_CHANGE_REQUEST_SIZE);
+  encoded.copy(data, 0, 0, encoded.length - 1);
+
+  ctx.context.setAccount(changeRequest, {
+    ...account,
+    lamports: Number(rent.minimumBalance(BigInt(OLD_CHANGE_REQUEST_SIZE))),
+    data,
+  });
+}
+
 /**
  * Creates a mint with the specified authority
  */

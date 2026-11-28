@@ -317,4 +317,18 @@ export class PerformancePackageV2Client {
       systemProgram: SystemProgram.programId,
     });
   }
+
+  resizeChangeRequestIx({
+    changeRequest,
+    payer = this.provider.publicKey,
+  }: {
+    changeRequest: PublicKey;
+    payer?: PublicKey;
+  }) {
+    return this.program.methods.resizeChangeRequest().accountsPartial({
+      changeRequest,
+      payer,
+      systemProgram: SystemProgram.programId,
+    });
+  }
 }

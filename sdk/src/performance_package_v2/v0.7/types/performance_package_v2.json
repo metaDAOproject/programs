@@ -712,6 +712,35 @@
       ]
     },
     {
+      "name": "resize_change_request",
+      "discriminator": [
+        28,
+        64,
+        138,
+        244,
+        103,
+        186,
+        133,
+        21
+      ],
+      "accounts": [
+        {
+          "name": "change_request",
+          "writable": true
+        },
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "resize_performance_package",
       "discriminator": [
         99,
