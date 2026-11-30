@@ -99,9 +99,11 @@ export default function suite() {
       BigInt(resized.lamports),
       rent.minimumBalance(BigInt(NEW_SIZE)),
     );
+    const rentPayerAfter = await this.banksClient.getBalance(
+      rentPayer.publicKey,
+    );
     assert.equal(
-      rentPayerBefore -
-        (await this.banksClient.getBalance(rentPayer.publicKey)),
+      rentPayerBefore - rentPayerAfter,
       rent.minimumBalance(BigInt(NEW_SIZE)) -
         rent.minimumBalance(BigInt(OLD_SIZE)),
     );
@@ -117,13 +119,16 @@ export default function suite() {
 
     // Unlock terms only exist in the current layout, so migrating a second time would erase them.
     const resized = await this.banksClient.getAccount(changeRequest);
-    const data = Buffer.alloc(NEW_SIZE);
-    (
-      await ppClient.program.coder.accounts.encode("changeRequest", {
-        ...(await ppClient.fetchChangeRequest(changeRequest)),
+    const request = await ppClient.fetchChangeRequest(changeRequest);
+    const withUnlockTerms = await ppClient.program.coder.accounts.encode(
+      "changeRequest",
+      {
+        ...request,
         newUnlockTerms: { minUnlockTimestamp: new BN(1), limits: null },
-      })
-    ).copy(data);
+      },
+    );
+    const data = Buffer.alloc(NEW_SIZE);
+    withUnlockTerms.copy(data);
     this.context.setAccount(changeRequest, { ...resized, data });
 
     const before = await this.banksClient.getAccount(changeRequest);
@@ -140,14 +145,13 @@ export default function suite() {
     assert.equal(after.data.length, NEW_SIZE);
     assert.deepEqual(after.data, before.data);
     assert.equal(after.lamports, before.lamports);
-    assert.equal(
-      await this.banksClient.getBalance(rentPayer.publicKey),
-      rentPayerBefore,
+    const rentPayerAfter = await this.banksClient.getBalance(
+      rentPayer.publicKey,
     );
+    const requestAfter = await ppClient.fetchChangeRequest(changeRequest);
+    assert.equal(rentPayerAfter, rentPayerBefore);
     assert.equal(
-      (
-        await ppClient.fetchChangeRequest(changeRequest)
-      ).newUnlockTerms.minUnlockTimestamp.toString(),
+      requestAfter.newUnlockTerms.minUnlockTimestamp.toString(),
       "1",
     );
   });
@@ -230,6 +234,8 @@ export default function suite() {
 
     const after = await ppClient.fetchPerformancePackage(performancePackage);
     assert.equal(after.recipient.toBase58(), newRecipient.toBase58());
-    assert.isNull(await this.banksClient.getAccount(recipientChange));
+    const recipientChangeAccount =
+      await this.banksClient.getAccount(recipientChange);
+    assert.isNull(recipientChangeAccount);
   });
 }

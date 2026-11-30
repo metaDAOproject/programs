@@ -67,7 +67,8 @@ export default function suite() {
   describe("without limits", function () {
     // 100 tokens are unlocked and withdrawable; 200 more stay locked for a day.
     beforeEach(async function () {
-      const now = Number((await this.banksClient.getClock()).unixTimestamp);
+      const clock = await this.banksClient.getClock();
+      const now = Number(clock.unixTimestamp);
       ({ performancePackage, mint, mintGovernor, mintAuthority } =
         await setupPerformancePackageV2(
           this.banksClient,
@@ -101,9 +102,12 @@ export default function suite() {
         mint,
         recipient.publicKey,
       );
-      assert.isNull(await this.banksClient.getAccount(recipientTokenAccount));
+      const ataBeforeWithdrawal = await this.banksClient.getAccount(
+        recipientTokenAccount,
+      );
+      assert.isNull(ataBeforeWithdrawal);
 
-      const seqNumBefore = (await storedPackage()).seqNum.toNumber();
+      const storedBefore = await storedPackage();
       const rentPayerBefore = await this.banksClient.getBalance(
         rentPayer.publicKey,
       );
@@ -112,17 +116,16 @@ export default function suite() {
         .signers([recipient, rentPayer])
         .rpc();
 
-      assert.equal(
-        await this.getTokenBalance(mint, recipient.publicKey),
-        40_000_000n,
+      const recipientBalance = await this.getTokenBalance(
+        mint,
+        recipient.publicKey,
       );
-      assert.equal((await this.getMint(mint)).supply, 40_000_000n);
-      assert.equal(
-        (
-          await mintGovernorClient.fetchMintAuthority(mintAuthority)
-        ).totalMinted.toString(),
-        "40000000",
-      );
+      const mintAccount = await this.getMint(mint);
+      const storedMintAuthority =
+        await mintGovernorClient.fetchMintAuthority(mintAuthority);
+      assert.equal(recipientBalance, 40_000_000n);
+      assert.equal(mintAccount.supply, 40_000_000n);
+      assert.equal(storedMintAuthority.totalMinted.toString(), "40000000");
 
       const stored = await storedPackage();
       assert.equal(stored.totalRewardsPaidOut.toString(), "40000000");
@@ -130,12 +133,17 @@ export default function suite() {
         stored.totalRewardsUnlocked.toString(),
         UNLOCKED_AMOUNT.toString(),
       );
-      assert.equal(stored.seqNum.toNumber(), seqNumBefore + 1);
+      assert.equal(
+        stored.seqNum.toNumber(),
+        storedBefore.seqNum.toNumber() + 1,
+      );
 
       const rent = await this.banksClient.getRent();
+      const rentPayerAfter = await this.banksClient.getBalance(
+        rentPayer.publicKey,
+      );
       assert.equal(
-        rentPayerBefore -
-          (await this.banksClient.getBalance(rentPayer.publicKey)),
+        rentPayerBefore - rentPayerAfter,
         rent.minimumBalance(BigInt(ACCOUNT_SIZE)),
       );
     });
@@ -143,12 +151,14 @@ export default function suite() {
     it("mints the whole withdrawable balance, then rejects one atom more", async function () {
       await withdrawTokensIx(UNLOCKED_AMOUNT).signers([recipient]).rpc();
 
-      assert.equal(
-        await this.getTokenBalance(mint, recipient.publicKey),
-        BigInt(UNLOCKED_AMOUNT),
+      const balanceAfterWithdrawal = await this.getTokenBalance(
+        mint,
+        recipient.publicKey,
       );
+      const stored = await storedPackage();
+      assert.equal(balanceAfterWithdrawal, BigInt(UNLOCKED_AMOUNT));
       assert.equal(
-        (await storedPackage()).totalRewardsPaidOut.toString(),
+        stored.totalRewardsPaidOut.toString(),
         UNLOCKED_AMOUNT.toString(),
       );
 
@@ -162,10 +172,11 @@ export default function suite() {
         .rpc()
         .then(callbacks[0], callbacks[1]);
 
-      assert.equal(
-        await this.getTokenBalance(mint, recipient.publicKey),
-        BigInt(UNLOCKED_AMOUNT),
+      const balanceAfterRejection = await this.getTokenBalance(
+        mint,
+        recipient.publicKey,
       );
+      assert.equal(balanceAfterRejection, BigInt(UNLOCKED_AMOUNT));
     });
 
     it("rejects a zero amount", async function () {
@@ -202,11 +213,13 @@ export default function suite() {
 
       await withdrawTokensIx(UNLOCKED_AMOUNT).signers([recipient]).rpc();
 
-      assert.isDefined((await storedPackage()).status.unlocking);
-      assert.equal(
-        await this.getTokenBalance(mint, recipient.publicKey),
-        BigInt(UNLOCKED_AMOUNT),
+      const stored = await storedPackage();
+      const recipientBalance = await this.getTokenBalance(
+        mint,
+        recipient.publicKey,
       );
+      assert.isDefined(stored.status.unlocking);
+      assert.equal(recipientBalance, BigInt(UNLOCKED_AMOUNT));
     });
 
     it("ignores the recipient's maximum quote value without limits", async function () {
@@ -214,10 +227,11 @@ export default function suite() {
         .signers([recipient])
         .rpc();
 
-      assert.equal(
-        await this.getTokenBalance(mint, recipient.publicKey),
-        BigInt(UNLOCKED_AMOUNT),
+      const recipientBalance = await this.getTokenBalance(
+        mint,
+        recipient.publicKey,
       );
+      assert.equal(recipientBalance, BigInt(UNLOCKED_AMOUNT));
     });
 
     it("fails once the mint authority is removed and works again when it is restored", async function () {
@@ -246,7 +260,11 @@ export default function suite() {
         UNLOCKED_AMOUNT.toString(),
       );
       assert.equal(stored.totalRewardsPaidOut.toString(), "0");
-      assert.equal(await this.getTokenBalance(mint, recipient.publicKey), 0n);
+      const balanceAfterFailure = await this.getTokenBalance(
+        mint,
+        recipient.publicKey,
+      );
+      assert.equal(balanceAfterFailure, 0n);
 
       await mintGovernorClient
         .addMintAuthorityIx({
@@ -259,10 +277,11 @@ export default function suite() {
 
       await withdrawTokensIx(UNLOCKED_AMOUNT).signers([recipient]).rpc();
 
-      assert.equal(
-        await this.getTokenBalance(mint, recipient.publicKey),
-        BigInt(UNLOCKED_AMOUNT),
+      const balanceAfterWithdrawal = await this.getTokenBalance(
+        mint,
+        recipient.publicKey,
       );
+      assert.equal(balanceAfterWithdrawal, BigInt(UNLOCKED_AMOUNT));
     });
   });
 }

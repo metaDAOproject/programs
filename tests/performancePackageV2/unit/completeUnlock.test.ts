@@ -74,7 +74,8 @@ export default function suite() {
 
   // A Time-oracle package whose 100 tokens are unlockable from the start.
   async function setupTimePackage(ctx: Mocha.Context, recipient: PublicKey) {
-    const now = Number((await ctx.banksClient.getClock()).unixTimestamp);
+    const clock = await ctx.banksClient.getClock();
+    const now = Number(clock.unixTimestamp);
     return setupPerformancePackageV2(
       ctx.banksClient,
       mintGovernorClient,
@@ -128,14 +129,13 @@ export default function suite() {
       recipient,
     }: { mint: PublicKey; mintAuthority: PublicKey; recipient: PublicKey },
   ) {
-    assert.equal(await ctx.getTokenBalance(mint, recipient), 0n);
-    assert.equal((await ctx.getMint(mint)).supply, 0n);
-    assert.equal(
-      (
-        await mintGovernorClient.fetchMintAuthority(mintAuthority)
-      ).totalMinted.toString(),
-      "0",
-    );
+    const recipientBalance = await ctx.getTokenBalance(mint, recipient);
+    const mintAccount = await ctx.getMint(mint);
+    const storedMintAuthority =
+      await mintGovernorClient.fetchMintAuthority(mintAuthority);
+    assert.equal(recipientBalance, 0n);
+    assert.equal(mintAccount.supply, 0n);
+    assert.equal(storedMintAuthority.totalMinted.toString(), "0");
   }
 
   it("records the unlocked amount when the TWAP reaches a threshold and mints nothing", async function () {
@@ -225,15 +225,17 @@ export default function suite() {
     assert.equal(stored.totalRewardsPaidOut.toString(), "40000000");
     assert.isDefined(stored.status.locked);
     assert.equal(stored.seqNum.toString(), "7");
-    assert.equal(
-      await this.getTokenBalance(mint, recipient.publicKey),
-      40_000_000n,
+    const recipientBalance = await this.getTokenBalance(
+      mint,
+      recipient.publicKey,
     );
+    assert.equal(recipientBalance, 40_000_000n);
   });
 
   it("unlocks by elapsed time with a Time oracle and CliffLinear, and mints nothing", async function () {
     const recipient = Keypair.generate();
-    const now = Number((await this.banksClient.getClock()).unixTimestamp);
+    const clock = await this.banksClient.getClock();
+    const now = Number(clock.unixTimestamp);
     const { performancePackage, mint, mintAuthority } =
       await setupPerformancePackageV2(
         this.banksClient,

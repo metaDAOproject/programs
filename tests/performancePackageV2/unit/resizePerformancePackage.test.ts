@@ -44,7 +44,8 @@ export default function suite() {
       data: Buffer.alloc(0),
     });
 
-    const now = Number((await this.banksClient.getClock()).unixTimestamp);
+    const clock = await this.banksClient.getClock();
+    const now = Number(clock.unixTimestamp);
     ({ performancePackage, mint, mintGovernor, mintAuthority } =
       await setupPerformancePackageV2(
         this.banksClient,
@@ -114,9 +115,11 @@ export default function suite() {
       BigInt(resized.lamports),
       rent.minimumBalance(BigInt(NEW_SIZE)),
     );
+    const rentPayerAfter = await this.banksClient.getBalance(
+      rentPayer.publicKey,
+    );
     assert.equal(
-      rentPayerBefore -
-        (await this.banksClient.getBalance(rentPayer.publicKey)),
+      rentPayerBefore - rentPayerAfter,
       rent.minimumBalance(BigInt(NEW_SIZE)) -
         rent.minimumBalance(BigInt(OLD_SIZE)),
     );
@@ -154,10 +157,10 @@ export default function suite() {
     assert.equal(after.data.length, NEW_SIZE);
     assert.deepEqual(after.data, before.data);
     assert.equal(after.lamports, before.lamports);
-    assert.equal(
-      await this.banksClient.getBalance(rentPayer.publicKey),
-      rentPayerBefore,
+    const rentPayerAfter = await this.banksClient.getBalance(
+      rentPayer.publicKey,
     );
+    assert.equal(rentPayerAfter, rentPayerBefore);
   });
 
   it("rejects an account owned by another program", async function () {
@@ -335,7 +338,9 @@ export default function suite() {
 
     const after = await ppClient.fetchPerformancePackage(performancePackage);
     assert.equal(after.recipient.toBase58(), newRecipient.toBase58());
-    assert.isNull(await this.banksClient.getAccount(changeRequest));
+    const changeRequestAccount =
+      await this.banksClient.getAccount(changeRequest);
+    assert.isNull(changeRequestAccount);
   });
 
   it("gates close_performance_package until the package is resized", async function () {
@@ -349,6 +354,8 @@ export default function suite() {
       }),
     );
 
-    assert.isNull(await this.banksClient.getAccount(performancePackage));
+    const packageAccount =
+      await this.banksClient.getAccount(performancePackage);
+    assert.isNull(packageAccount);
   });
 }

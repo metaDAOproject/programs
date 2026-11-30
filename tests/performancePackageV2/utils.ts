@@ -101,19 +101,18 @@ export async function setDaoOracle(
   { aggregator }: { aggregator: bigint },
 ): Promise<void> {
   const account = await ctx.banksClient.getAccount(dao);
+  const clock = await ctx.banksClient.getClock();
   const data = Buffer.from(account.data);
 
   data.writeBigUInt64LE(aggregator & ((1n << 64n) - 1n), DAO_AGGREGATOR_OFFSET);
   data.writeBigUInt64LE(aggregator >> 64n, DAO_AGGREGATOR_OFFSET + 8);
-  data.writeBigInt64LE(
-    (await ctx.banksClient.getClock()).unixTimestamp,
-    DAO_LAST_UPDATED_OFFSET,
-  );
+  data.writeBigInt64LE(clock.unixTimestamp, DAO_LAST_UPDATED_OFFSET);
 
   ctx.context.setAccount(dao, { ...account, data });
 
   // Read the Dao back through the SDK so stale offsets fail loudly
-  const state = (await ctx.futarchy.getDao(dao)).amm.state as any;
+  const storedDao = await ctx.futarchy.getDao(dao);
+  const state = storedDao.amm.state as any;
   const pool = state.spot?.spot ?? state.futarchy.spot;
   if (pool.oracle.aggregator.toString() !== aggregator.toString()) {
     throw new Error("setDaoOracle wrote to the wrong offsets");
@@ -149,7 +148,8 @@ export async function createMintWithAuthority(
     ),
   );
 
-  tx.recentBlockhash = (await banksClient.getLatestBlockhash())[0];
+  const [blockhash] = await banksClient.getLatestBlockhash();
+  tx.recentBlockhash = blockhash;
   tx.feePayer = payer.publicKey;
   tx.sign(payer, mintKeypair);
 
@@ -406,9 +406,8 @@ export async function setupDaoForTwapTests(context: any): Promise<PublicKey> {
       quoteMint,
     ),
   );
-  createAtaTx.recentBlockhash = (
-    await context.banksClient.getLatestBlockhash()
-  )[0];
+  const [createAtaBlockhash] = await context.banksClient.getLatestBlockhash();
+  createAtaTx.recentBlockhash = createAtaBlockhash;
   createAtaTx.feePayer = context.payer.publicKey;
   createAtaTx.sign(context.payer);
   await context.banksClient.processTransaction(createAtaTx);
@@ -428,9 +427,8 @@ export async function setupDaoForTwapTests(context: any): Promise<PublicKey> {
       100_000_000_000, // 100k tokens
     ),
   );
-  mintBaseTx.recentBlockhash = (
-    await context.banksClient.getLatestBlockhash()
-  )[0];
+  const [mintBaseBlockhash] = await context.banksClient.getLatestBlockhash();
+  mintBaseTx.recentBlockhash = mintBaseBlockhash;
   mintBaseTx.feePayer = context.payer.publicKey;
   mintBaseTx.sign(context.payer);
   await context.banksClient.processTransaction(mintBaseTx);
