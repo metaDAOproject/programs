@@ -905,6 +905,10 @@ export default function suite() {
     await ppClient
       .closePerformancePackageIx({
         performancePackage,
+        mint,
+        mintGovernor,
+        mintAuthority,
+        recipient: recipient.publicKey,
         admin: this.payer.publicKey,
         rentDestination: this.payer.publicKey,
       })

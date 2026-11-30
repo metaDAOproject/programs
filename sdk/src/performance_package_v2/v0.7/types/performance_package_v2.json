@@ -167,6 +167,81 @@
           "writable": true
         },
         {
+          "name": "recipient",
+          "relations": [
+            "performance_package"
+          ]
+        },
+        {
+          "name": "recipient_token_account",
+          "docs": [
+            "Any token account owned by the recipient; receives the withdrawable balance"
+          ],
+          "writable": true
+        },
+        {
+          "name": "mint",
+          "writable": true,
+          "relations": [
+            "performance_package"
+          ]
+        },
+        {
+          "name": "mint_governor",
+          "writable": true,
+          "relations": [
+            "performance_package"
+          ]
+        },
+        {
+          "name": "mint_authority",
+          "writable": true,
+          "relations": [
+            "performance_package"
+          ]
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "mint_governor_program",
+          "address": "gvnr27cVeyW3AVf3acL7VCJ5WjGAphytnsgcK1feHyH"
+        },
+        {
+          "name": "mint_governor_event_authority",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  95,
+                  95,
+                  101,
+                  118,
+                  101,
+                  110,
+                  116,
+                  95,
+                  97,
+                  117,
+                  116,
+                  104,
+                  111,
+                  114,
+                  105,
+                  116,
+                  121
+                ]
+              }
+            ],
+            "program": {
+              "kind": "account",
+              "path": "mint_governor_program"
+            }
+          }
+        },
+        {
           "name": "event_authority",
           "pda": {
             "seeds": [
@@ -2037,13 +2112,20 @@
           {
             "name": "total_rewards_paid_out",
             "docs": [
-              "Final cumulative amount paid"
+              "Final cumulative amount paid, including `amount_minted`"
             ],
             "type": "u64"
           },
           {
             "name": "pp_created_at_timestamp",
             "type": "i64"
+          },
+          {
+            "name": "amount_minted",
+            "docs": [
+              "Tokens the close minted to the recipient: everything unlocked that had not been withdrawn"
+            ],
+            "type": "u64"
           }
         ]
       }

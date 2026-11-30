@@ -2,6 +2,7 @@ export { Clock } from "litesvm";
 export {
   BanksClient,
   type AccountInfoBytes,
+  type BanksInnerInstruction,
   type BanksTransactionMeta,
   type BanksTransactionResultWithMeta,
 } from "./client.js";

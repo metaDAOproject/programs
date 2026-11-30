@@ -3,6 +3,7 @@ import { AccountInfo, PublicKey, SystemProgram } from "@solana/web3.js";
 import {
   ASSOCIATED_TOKEN_PROGRAM_ID,
   TOKEN_PROGRAM_ID,
+  createAssociatedTokenAccountIdempotentInstruction,
   getAssociatedTokenAddressSync,
 } from "@solana/spl-token";
 import BN from "bn.js";
@@ -319,20 +320,61 @@ export class PerformancePackageV2Client {
     });
   }
 
+  // Closing first mints whatever the recipient has unlocked but not yet withdrawn.
   closePerformancePackageIx({
     performancePackage,
+    mint,
+    mintGovernor,
+    mintAuthority,
+    recipient,
     admin = this.provider.publicKey,
     rentDestination = this.provider.publicKey,
+    recipientTokenAccount,
   }: {
     performancePackage: PublicKey;
+    mint: PublicKey;
+    mintGovernor: PublicKey;
+    mintAuthority: PublicKey;
+    recipient: PublicKey;
     admin?: PublicKey;
     rentDestination?: PublicKey;
+    /** A token account owned by the recipient to pay into instead of their ATA */
+    recipientTokenAccount?: PublicKey;
   }) {
-    return this.program.methods.closePerformancePackage().accountsPartial({
-      performancePackage,
-      admin,
-      rentDestination,
-    });
+    const [mintGovernorEventAuthority] = getEventAuthorityAddr(
+      MINT_GOVERNOR_V0_7_PROGRAM_ID,
+    );
+    const recipientAta = getAssociatedTokenAddressSync(mint, recipient, true);
+
+    const builder = this.program.methods
+      .closePerformancePackage()
+      .accountsPartial({
+        performancePackage,
+        admin,
+        rentDestination,
+        recipient,
+        recipientTokenAccount: recipientTokenAccount ?? recipientAta,
+        mint,
+        mintGovernor,
+        mintAuthority,
+        tokenProgram: TOKEN_PROGRAM_ID,
+        mintGovernorProgram: MINT_GOVERNOR_V0_7_PROGRAM_ID,
+        mintGovernorEventAuthority,
+      });
+
+    if (recipientTokenAccount) {
+      return builder;
+    }
+
+    // Create the recipient's ATA in the same transaction, paid by the admin
+    return builder.preInstructions([
+      createAssociatedTokenAccountIdempotentInstruction(
+        admin,
+        recipientAta,
+        recipient,
+        mint,
+      ),
+    ]);
   }
 
   resizePerformancePackageIx({

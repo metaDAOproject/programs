@@ -340,7 +340,13 @@ export default function suite() {
 
   it("gates close_performance_package until the package is resized", async function () {
     await assertGatedUntilResized(this, () =>
-      ppClient.closePerformancePackageIx({ performancePackage }),
+      ppClient.closePerformancePackageIx({
+        performancePackage,
+        mint,
+        mintGovernor,
+        mintAuthority,
+        recipient: recipient.publicKey,
+      }),
     );
 
     assert.isNull(await this.banksClient.getAccount(performancePackage));

@@ -118,7 +118,9 @@ pub struct ChangeExecutedEvent {
 pub struct PerformancePackageClosedEvent {
     pub common: CommonFields,
     pub performance_package: Pubkey,
-    /// Final cumulative amount paid
+    /// Final cumulative amount paid, including `amount_minted`
     pub total_rewards_paid_out: u64,
     pub pp_created_at_timestamp: i64,
+    /// Tokens the close minted to the recipient: everything unlocked that had not been withdrawn
+    pub amount_minted: u64,
 }

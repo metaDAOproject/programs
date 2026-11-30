@@ -149,6 +149,73 @@ export type PerformancePackageV2 = {
           writable: true;
         },
         {
+          name: "recipient";
+          relations: ["performancePackage"];
+        },
+        {
+          name: "recipientTokenAccount";
+          docs: [
+            "Any token account owned by the recipient; receives the withdrawable balance",
+          ];
+          writable: true;
+        },
+        {
+          name: "mint";
+          writable: true;
+          relations: ["performancePackage"];
+        },
+        {
+          name: "mintGovernor";
+          writable: true;
+          relations: ["performancePackage"];
+        },
+        {
+          name: "mintAuthority";
+          writable: true;
+          relations: ["performancePackage"];
+        },
+        {
+          name: "tokenProgram";
+          address: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
+        },
+        {
+          name: "mintGovernorProgram";
+          address: "gvnr27cVeyW3AVf3acL7VCJ5WjGAphytnsgcK1feHyH";
+        },
+        {
+          name: "mintGovernorEventAuthority";
+          pda: {
+            seeds: [
+              {
+                kind: "const";
+                value: [
+                  95,
+                  95,
+                  101,
+                  118,
+                  101,
+                  110,
+                  116,
+                  95,
+                  97,
+                  117,
+                  116,
+                  104,
+                  111,
+                  114,
+                  105,
+                  116,
+                  121,
+                ];
+              },
+            ];
+            program: {
+              kind: "account";
+              path: "mintGovernorProgram";
+            };
+          };
+        },
+        {
           name: "eventAuthority";
           pda: {
             seeds: [
@@ -1758,12 +1825,19 @@ export type PerformancePackageV2 = {
           },
           {
             name: "totalRewardsPaidOut";
-            docs: ["Final cumulative amount paid"];
+            docs: ["Final cumulative amount paid, including `amount_minted`"];
             type: "u64";
           },
           {
             name: "ppCreatedAtTimestamp";
             type: "i64";
+          },
+          {
+            name: "amountMinted";
+            docs: [
+              "Tokens the close minted to the recipient: everything unlocked that had not been withdrawn",
+            ];
+            type: "u64";
           },
         ];
       };
