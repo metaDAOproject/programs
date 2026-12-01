@@ -1,8 +1,13 @@
-import { Keypair, PublicKey } from "@solana/web3.js";
+import {
+  Keypair,
+  PublicKey,
+  TransactionMessage,
+  VersionedTransaction,
+} from "@solana/web3.js";
 import { assert } from "chai";
 import { LaunchpadClient, MAINNET_USDC } from "@metadaoproject/programs";
 import BN from "bn.js";
-import { expectError } from "../../utils.js";
+import { createLookupTableForTransaction, expectError } from "../../utils.js";
 import { initializeMintWithSeeds, writePreUpgradeLaunch } from "../utils.js";
 
 const PRE_UPGRADE_SIZE = 785;
@@ -118,5 +123,230 @@ export default function suite() {
       .accounts({ launch, payer: this.payer.publicKey })
       .rpc()
       .then(callbacks[0], callbacks[1]);
+  });
+
+  describe("on a launch that has not been resized", function () {
+    const raiseAmount = new BN(1_000 * 10 ** 6);
+    let preUpgradeMint: PublicKey;
+    let preUpgradeLaunch: PublicKey;
+    let launchAuthority: Keypair;
+    let additionalTokensRecipient: PublicKey;
+
+    before(async function () {
+      const result = await initializeMintWithSeeds(
+        this.banksClient,
+        this.launchpad_v7,
+        this.payer,
+      );
+
+      preUpgradeMint = result.tokenMint;
+      preUpgradeLaunch = result.launch;
+      launchAuthority = Keypair.generate();
+      additionalTokensRecipient = Keypair.generate().publicKey;
+
+      await launchpadClient
+        .initializeLaunchIx({
+          tokenName: "META",
+          tokenSymbol: "META",
+          tokenUri: "https://example.com",
+          minimumRaiseAmount: raiseAmount,
+          secondsForLaunch: 60 * 60 * 24 * 4,
+          baseMint: preUpgradeMint,
+          quoteMint: MAINNET_USDC,
+          monthlySpendingLimitAmount: new BN(100 * 10 ** 6),
+          monthlySpendingLimitMembers: [this.payer.publicKey],
+          performancePackageGrantee: Keypair.generate().publicKey,
+          performancePackageTokenAmount: new BN(5_000_000 * 10 ** 6),
+          monthsUntilInsidersCanUnlock: 24,
+          teamAddress: PublicKey.default,
+          launchAuthority: launchAuthority.publicKey,
+          additionalTokensAmount: new BN(1_000 * 10 ** 6),
+          additionalTokensRecipient,
+          hasBidWall: false,
+        })
+        .rpc();
+
+      await launchpadClient
+        .startLaunchIx({
+          launch: preUpgradeLaunch,
+          launchAuthority: launchAuthority.publicKey,
+        })
+        .signers([launchAuthority])
+        .rpc();
+
+      await launchpadClient
+        .fundIx({ launch: preUpgradeLaunch, amount: raiseAmount })
+        .rpc();
+
+      await this.advanceBySeconds(60 * 60 * 24 * 5);
+
+      await launchpadClient.closeLaunchIx({ launch: preUpgradeLaunch }).rpc();
+
+      await launchpadClient
+        .setFundingRecordApprovalIx({
+          launch: preUpgradeLaunch,
+          funder: this.payer.publicKey,
+          launchAuthority: launchAuthority.publicKey,
+          approvedAmount: raiseAmount,
+        })
+        .signers([launchAuthority])
+        .rpc();
+
+      const completeLaunchTx = await launchpadClient
+        .completeLaunchIx({
+          launch: preUpgradeLaunch,
+          baseMint: preUpgradeMint,
+          launchAuthority: launchAuthority.publicKey,
+        })
+        .signers([launchAuthority])
+        .transaction();
+
+      const completeLaunchLut = await createLookupTableForTransaction(
+        completeLaunchTx,
+        this,
+      );
+      const [recentBlockhash] = await this.banksClient.getLatestBlockhash();
+      const completeLaunchMessage = new TransactionMessage({
+        payerKey: this.payer.publicKey,
+        recentBlockhash,
+        instructions: completeLaunchTx.instructions,
+      }).compileToV0Message([completeLaunchLut]);
+
+      const tx = new VersionedTransaction(completeLaunchMessage);
+      tx.sign([this.payer, launchAuthority]);
+
+      await this.banksClient.processTransaction(tx);
+
+      await writePreUpgradeLaunch(this, preUpgradeLaunch);
+    });
+
+    it("refuses start_launch", async function () {
+      const callbacks = expectError(
+        "AccountNotMigrated",
+        "started a launch that has not been resized",
+      );
+
+      await launchpadClient
+        .startLaunchIx({
+          launch: preUpgradeLaunch,
+          launchAuthority: launchAuthority.publicKey,
+        })
+        .signers([launchAuthority])
+        .rpc()
+        .then(callbacks[0], callbacks[1]);
+    });
+
+    it("refuses fund", async function () {
+      const callbacks = expectError(
+        "AccountNotMigrated",
+        "funded a launch that has not been resized",
+      );
+
+      await launchpadClient
+        .fundIx({ launch: preUpgradeLaunch, amount: new BN(100 * 10 ** 6) })
+        .rpc()
+        .then(callbacks[0], callbacks[1]);
+    });
+
+    it("refuses set_funding_record_approval", async function () {
+      const callbacks = expectError(
+        "AccountNotMigrated",
+        "set an approval on a launch that has not been resized",
+      );
+
+      await launchpadClient
+        .setFundingRecordApprovalIx({
+          launch: preUpgradeLaunch,
+          funder: this.payer.publicKey,
+          launchAuthority: launchAuthority.publicKey,
+          approvedAmount: raiseAmount,
+        })
+        .signers([launchAuthority])
+        .rpc()
+        .then(callbacks[0], callbacks[1]);
+    });
+
+    it("refuses close_launch", async function () {
+      const callbacks = expectError(
+        "AccountNotMigrated",
+        "closed a launch that has not been resized",
+      );
+
+      await launchpadClient
+        .closeLaunchIx({ launch: preUpgradeLaunch })
+        .rpc()
+        .then(callbacks[0], callbacks[1]);
+    });
+
+    it("refuses extend_launch", async function () {
+      const callbacks = expectError(
+        "AccountNotMigrated",
+        "extended a launch that has not been resized",
+      );
+
+      await launchpadClient
+        .extendLaunchIx({
+          launch: preUpgradeLaunch,
+          durationSeconds: 60 * 60,
+          admin: this.payer.publicKey,
+        })
+        .rpc()
+        .then(callbacks[0], callbacks[1]);
+    });
+
+    it("refuses refund", async function () {
+      const callbacks = expectError(
+        "AccountNotMigrated",
+        "refunded from a launch that has not been resized",
+      );
+
+      await launchpadClient
+        .refundIx({ launch: preUpgradeLaunch })
+        .rpc()
+        .then(callbacks[0], callbacks[1]);
+    });
+
+    it("refuses claim", async function () {
+      const callbacks = expectError(
+        "AccountNotMigrated",
+        "claimed from a launch that has not been resized",
+      );
+
+      await launchpadClient
+        .claimIx(preUpgradeLaunch, preUpgradeMint)
+        .rpc()
+        .then(callbacks[0], callbacks[1]);
+    });
+
+    it("refuses claim_additional_token_allocation", async function () {
+      const callbacks = expectError(
+        "AccountNotMigrated",
+        "claimed additional tokens from a launch that has not been resized",
+      );
+
+      await launchpadClient
+        .claimAdditionalTokenAllocationIx({
+          launch: preUpgradeLaunch,
+          baseMint: preUpgradeMint,
+          additionalTokensRecipient,
+        })
+        .rpc()
+        .then(callbacks[0], callbacks[1]);
+    });
+
+    it("refuses initialize_performance_package", async function () {
+      const callbacks = expectError(
+        "AccountNotMigrated",
+        "initialized a performance package for a launch that has not been resized",
+      );
+
+      await launchpadClient
+        .initializePerformancePackageIx({
+          launch: preUpgradeLaunch,
+          baseMint: preUpgradeMint,
+        })
+        .rpc()
+        .then(callbacks[0], callbacks[1]);
+    });
   });
 }

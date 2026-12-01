@@ -51,6 +51,8 @@ pub struct ClaimAdditionalTokenAllocation<'info> {
 
 impl ClaimAdditionalTokenAllocation<'_> {
     pub fn validate(&self) -> Result<()> {
+        Launch::assert_migrated(&self.launch.to_account_info())?;
+
         // The launch must be completed
         require_eq!(
             self.launch.state,

@@ -1,5 +1,7 @@
 use anchor_lang::prelude::*;
 
+use crate::error::LaunchpadError;
+
 #[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, PartialEq, Eq, InitSpace)]
 pub enum LaunchState {
     Initialized,
@@ -164,4 +166,19 @@ pub struct OldLaunch {
     pub accumulator_activation_delay_seconds: u32,
     /// Whether the launch has a bid wall.
     pub has_bid_wall: bool,
+}
+
+impl Launch {
+    /// A migrated Launch account is exactly this long.
+    pub const MIGRATED_SIZE: usize = 8 + Launch::INIT_SPACE;
+
+    /// Errors unless resize_launch has migrated the account.
+    pub fn assert_migrated(account: &AccountInfo) -> Result<()> {
+        require_eq!(
+            account.data_len(),
+            Launch::MIGRATED_SIZE,
+            LaunchpadError::AccountNotMigrated
+        );
+        Ok(())
+    }
 }

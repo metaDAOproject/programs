@@ -49,6 +49,8 @@ pub struct Claim<'info> {
 
 impl Claim<'_> {
     pub fn validate(&self) -> Result<()> {
+        Launch::assert_migrated(&self.launch.to_account_info())?;
+
         require!(
             self.launch.state == LaunchState::Complete,
             LaunchpadError::InvalidLaunchState

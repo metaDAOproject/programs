@@ -18,7 +18,7 @@ import {
   fromWeb3JsPublicKey,
   toWeb3JsPublicKey,
 } from "@metaplex-foundation/umi-web3js-adapters";
-import { initializeMintWithSeeds } from "../utils.js";
+import { initializeMintWithSeeds, writePreUpgradeLaunch } from "../utils.js";
 import { createLookupTableForTransaction } from "../../utils.js";
 
 export default function suite() {
@@ -725,6 +725,55 @@ export default function suite() {
     const result = await this.banksClient.tryProcessTransaction(tx);
     assert.isTrue(
       result.meta.logMessages.some((log) => log.includes("InvalidLaunchState")),
+    );
+  });
+
+  it("fails when the launch has not been resized", async function () {
+    await launchpadClient.fundIx({ launch, amount: minRaise }).rpc();
+
+    await this.advanceBySeconds(60 * 60 * 24 * 11);
+
+    await launchpadClient.closeLaunchIx({ launch }).rpc();
+
+    await launchpadClient
+      .setFundingRecordApprovalIx({
+        approvedAmount: minRaise,
+        launch,
+        funder: this.payer.publicKey,
+        launchAuthority: launchAuthority.publicKey,
+      })
+      .signers([launchAuthority])
+      .rpc();
+
+    await writePreUpgradeLaunch(this, launch);
+
+    const completeLaunchTx = await launchpadClient
+      .completeLaunchIx({
+        launch,
+        quoteMint: MAINNET_USDC,
+        baseMint: META,
+        launchAuthority: launchAuthority.publicKey,
+      })
+      .signers([launchAuthority])
+      .transaction();
+
+    const completeLaunchLut = await createLookupTableForTransaction(
+      completeLaunchTx,
+      this,
+    );
+    const [recentBlockhash] = await this.banksClient.getLatestBlockhash();
+    const completeLaunchMessage = new TransactionMessage({
+      payerKey: this.payer.publicKey,
+      recentBlockhash,
+      instructions: completeLaunchTx.instructions,
+    }).compileToV0Message([completeLaunchLut]);
+
+    const tx = new VersionedTransaction(completeLaunchMessage);
+    tx.sign([this.payer, launchAuthority]);
+
+    const result = await this.banksClient.tryProcessTransaction(tx);
+    assert.isTrue(
+      result.meta.logMessages.some((log) => log.includes("AccountNotMigrated")),
     );
   });
 }

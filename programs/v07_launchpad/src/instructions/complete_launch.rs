@@ -226,6 +226,8 @@ pub struct CompleteLaunch<'info> {
 
 impl CompleteLaunch<'_> {
     pub fn validate(&self) -> Result<()> {
+        Launch::assert_migrated(&self.launch.to_account_info())?;
+
         let clock = Clock::get()?;
 
         require_eq!(
