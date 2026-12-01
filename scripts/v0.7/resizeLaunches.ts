@@ -18,6 +18,9 @@ dotenv.config();
 const provider = anchor.AnchorProvider.env();
 const payer = provider.wallet["payer"];
 
+// A Launch account is this long once resize_launch has migrated it.
+const MIGRATED_LAUNCH_SIZE = 793;
+
 function getDiscriminator(accountName: string): Buffer {
   return Buffer.from(
     LaunchpadIDL.accounts.find((a) => a.name === accountName)!.discriminator,
@@ -78,7 +81,7 @@ async function main() {
     );
   }
 
-  // Every Launch must end the run with the same account size.
+  // Every Launch must be the migrated size when the run ends.
   const resizedLaunchAccounts = await getLaunchAccounts();
   const launchCountBySize = new Map<number, number>();
   for (const { account } of resizedLaunchAccounts) {
@@ -89,8 +92,10 @@ async function main() {
   for (const [size, count] of launchCountBySize) {
     console.log(`  ${size} bytes: ${count} Launches`);
   }
-  if (launchCountBySize.size > 1) {
-    throw new Error("Launches don't all share one account size");
+  if (
+    [...launchCountBySize.keys()].some((size) => size !== MIGRATED_LAUNCH_SIZE)
+  ) {
+    throw new Error(`Not every Launch is ${MIGRATED_LAUNCH_SIZE} bytes`);
   }
 
   // Verify all accounts load through SDK
