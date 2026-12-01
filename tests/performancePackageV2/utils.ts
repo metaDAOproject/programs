@@ -18,6 +18,7 @@ import {
   getDaoAddr,
 } from "@metadaoproject/programs";
 import type {
+  PerformancePackageV2LimitsParams,
   PerformancePackageV2OracleReader,
   PerformancePackageV2RewardFunction,
 } from "@metadaoproject/programs";
@@ -298,6 +299,80 @@ export async function setupPerformancePackageV2(
     performancePackage,
     createKey,
     mint,
+    mintGovernor,
+    mintAuthority,
+  };
+}
+
+// Creates a Dao that trades the package's own mint and a package whose
+// FutarchyTwap oracle reads that Dao, which is the pairing withdrawal limits
+// need. Without `withdrawalLimits` the package is uncapped.
+export async function setupPackageOnDao(
+  ctx: Mocha.Context,
+  {
+    authority = ctx.payer.publicKey,
+    recipient = ctx.payer.publicKey,
+    rewardFunction,
+    minUnlockTimestamp = new BN(0),
+    minDuration,
+    withdrawalLimits = null,
+  }: {
+    authority?: PublicKey;
+    recipient?: PublicKey;
+    rewardFunction: PerformancePackageV2RewardFunction;
+    minUnlockTimestamp?: BN;
+    minDuration?: number;
+    withdrawalLimits?: PerformancePackageV2LimitsParams | null;
+  },
+): Promise<{
+  performancePackage: PublicKey;
+  createKey: Keypair;
+  mint: PublicKey;
+  quoteMint: PublicKey;
+  dao: PublicKey;
+  mintGovernor: PublicKey;
+  mintAuthority: PublicKey;
+}> {
+  const ppClient: PerformancePackageV2Client = ctx.performancePackageV2;
+  const createKey = Keypair.generate();
+  const [performancePackage] = getPerformancePackageV2Addr({
+    createKey: createKey.publicKey,
+  });
+
+  const { mint, mintGovernor, mintAuthority } =
+    await setupMintGovernorWithAuthority(
+      ctx.banksClient,
+      ctx.mintGovernor,
+      ctx.payer,
+      performancePackage,
+    );
+
+  const quoteMint = await ctx.createMint(ctx.payer.publicKey, 6);
+  const dao = await ctx.setupBasicDao({ baseMint: mint, quoteMint });
+
+  await ppClient
+    .initializePerformancePackageIx({
+      createKey: createKey.publicKey,
+      mint,
+      mintGovernor,
+      mintAuthority,
+      authority,
+      recipient,
+      payer: ctx.payer.publicKey,
+      oracleReader: createFutarchyTwapOracle({ amm: dao, minDuration }),
+      rewardFunction,
+      minUnlockTimestamp,
+      withdrawalLimits,
+    })
+    .signers([createKey])
+    .rpc();
+
+  return {
+    performancePackage,
+    createKey,
+    mint,
+    quoteMint,
+    dao,
     mintGovernor,
     mintAuthority,
   };

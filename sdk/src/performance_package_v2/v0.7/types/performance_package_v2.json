@@ -1776,6 +1776,19 @@
           {
             "name": "min_unlock_timestamp",
             "type": "i64"
+          },
+          {
+            "name": "withdrawal_limits",
+            "docs": [
+              "`None` creates the package uncapped"
+            ],
+            "type": {
+              "option": {
+                "defined": {
+                  "name": "LimitsParams"
+                }
+              }
+            }
           }
         ]
       }
@@ -2197,6 +2210,19 @@
           {
             "name": "pp_created_at_timestamp",
             "type": "i64"
+          },
+          {
+            "name": "withdrawal_limits",
+            "docs": [
+              "The limits the package starts under; `None` when it is created uncapped"
+            ],
+            "type": {
+              "option": {
+                "defined": {
+                  "name": "WithdrawalLimits"
+                }
+              }
+            }
           }
         ]
       }

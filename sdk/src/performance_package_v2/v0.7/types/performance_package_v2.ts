@@ -1527,6 +1527,17 @@ export type PerformancePackageV2 = {
             name: "minUnlockTimestamp";
             type: "i64";
           },
+          {
+            name: "withdrawalLimits";
+            docs: ["`None` creates the package uncapped"];
+            type: {
+              option: {
+                defined: {
+                  name: "limitsParams";
+                };
+              };
+            };
+          },
         ];
       };
     },
@@ -1907,6 +1918,19 @@ export type PerformancePackageV2 = {
           {
             name: "ppCreatedAtTimestamp";
             type: "i64";
+          },
+          {
+            name: "withdrawalLimits";
+            docs: [
+              "The limits the package starts under; `None` when it is created uncapped",
+            ];
+            type: {
+              option: {
+                defined: {
+                  name: "withdrawalLimits";
+                };
+              };
+            };
           },
         ];
       };

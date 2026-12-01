@@ -20,6 +20,7 @@ import {
 import type {
   PerformancePackageV2Account,
   PerformancePackageV2ChangeRequestAccount,
+  PerformancePackageV2LimitsParams,
   PerformancePackageV2OracleReader,
   PerformancePackageV2RewardFunction,
 } from "./types/index.js";
@@ -107,6 +108,7 @@ export class PerformancePackageV2Client {
     );
   }
 
+  // Withdrawal limits need a FutarchyTwap oracle reader; without them the package is uncapped.
   initializePerformancePackageIx({
     createKey,
     mint,
@@ -118,6 +120,7 @@ export class PerformancePackageV2Client {
     oracleReader,
     rewardFunction,
     minUnlockTimestamp,
+    withdrawalLimits = null,
   }: {
     createKey: PublicKey;
     mint: PublicKey;
@@ -129,6 +132,7 @@ export class PerformancePackageV2Client {
     oracleReader: PerformancePackageV2OracleReader;
     rewardFunction: PerformancePackageV2RewardFunction;
     minUnlockTimestamp: BN;
+    withdrawalLimits?: PerformancePackageV2LimitsParams | null;
   }) {
     const [performancePackage] = this.getPerformancePackageAddr(createKey);
 
@@ -137,6 +141,7 @@ export class PerformancePackageV2Client {
         oracleReader,
         rewardFunction,
         minUnlockTimestamp,
+        withdrawalLimits,
       })
       .accountsPartial({
         performancePackage,

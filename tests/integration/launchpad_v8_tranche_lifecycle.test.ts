@@ -271,6 +271,13 @@ export default async function suite() {
     const mintAcc = await this.getMint(META);
     assert.ok(mintAcc.mintAuthority.equals(mintGovernorAddr));
 
+    // finalize_launch creates the package without withdrawal limits.
+    const finalisedPackage =
+      await launchpadClient.performancePackageV2.fetchPerformancePackage(
+        performancePackageAddr,
+      );
+    assert.isNull(finalisedPackage.withdrawalPolicy);
+
     // start_unlock fails before min_unlock_timestamp.
     const earlyStartCallbacks = expectError(
       "UnlockTimestampNotReached",

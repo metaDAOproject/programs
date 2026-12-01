@@ -1,6 +1,6 @@
 use anchor_lang::prelude::*;
 
-use crate::{OracleReader, RewardFunction, WindowUsage};
+use crate::{OracleReader, RewardFunction, WindowUsage, WithdrawalLimits};
 
 /// Common fields included in all events for consistent metadata.
 #[derive(AnchorSerialize, AnchorDeserialize, Clone)]
@@ -25,6 +25,8 @@ pub struct PerformancePackageCreatedEvent {
     pub reward_function: RewardFunction,
     pub min_unlock_timestamp: i64,
     pub pp_created_at_timestamp: i64,
+    /// The limits the package starts under; `None` when it is created uncapped
+    pub withdrawal_limits: Option<WithdrawalLimits>,
 }
 
 /// Emitted by: `start_unlock`
