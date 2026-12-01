@@ -34,8 +34,10 @@ If `<program>` doesn't match any workflow input, list valid options and stop.
 
 ```
 gh run list --workflow=deploy-programs.yaml --status=success --limit=100 \
-  --json databaseId,headSha,createdAt
+  --json databaseId,headSha,createdAt,displayTitle
 ```
+
+The workflow also deploys to devnet. Skip every run whose `displayTitle` ends in `to devnet`. Runs from before the workflow had a `network` input are titled "Deploy Programs to Mainnet with IDL and Verified builds"; they are all mainnet deploys.
 
 **Always use `--limit=100`** — never shortcut to a lower limit "for a quick check." Most deploys are for popular programs (futarchy_v6, launchpad-v*), so the relevant run for a less-frequently-deployed program (mint_governor, performance_package_v2, etc.) can be 30+ runs back. A `--limit=5` peek will silently miss it and lead you to mis-classify the program as never-deployed or first-deploy.
 

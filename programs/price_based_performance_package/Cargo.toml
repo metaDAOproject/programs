@@ -15,6 +15,7 @@ no-log-ix-name = []
 cpi = ["no-entrypoint"]
 idl-build = ["anchor-lang/idl-build", "anchor-spl/idl-build", "futarchy/idl-build"]
 default = []
+devnet = []
 production = []
 
 [dependencies]

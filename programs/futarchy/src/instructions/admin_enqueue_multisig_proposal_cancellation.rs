@@ -4,7 +4,12 @@ mod admin {
     use anchor_lang::solana_program::pubkey::declare_id;
 
     // MetaDAO ops multisig — the same signer as the approval enqueue
+    #[cfg(not(feature = "devnet"))]
     declare_id!("6awyHMshBGVjJ3ozdSJdyyDE1CTAXUwrpNMaRGMsb4sf");
+
+    // Devnet ops multisig vault
+    #[cfg(feature = "devnet")]
+    declare_id!("49jW7UkPtmNGee9Ck8jUvP5z7ugYBeRbz9L3GV6YTNXG");
 }
 
 #[derive(Debug, Clone, AnchorSerialize, AnchorDeserialize)]

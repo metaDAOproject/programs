@@ -23,6 +23,12 @@ export const METADAO_MULTISIG = new PublicKey(
   "8N3Tvc6B1wEVKVC6iD4s6eyaCNqX2ovj2xze2q3Q9DWH",
 );
 
+// The multisig whose vault 0 holds the programs' upgrade and IDL authority, per network
+export const PROGRAM_AUTHORITY_MULTISIGS = {
+  devnet: new PublicKey("J1Muy1RiCnYqFdfm6MBHuurt36zT2RQg1vgL37aHZMNp"),
+  mainnet: METADAO_MULTISIG,
+};
+
 const SEED_ENQUEUED_APPROVAL = Buffer.from("enqueued_approval");
 
 /**
