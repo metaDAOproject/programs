@@ -249,6 +249,7 @@ impl InitializeLaunch<'_> {
             is_performance_package_initialized: false,
             accumulator_activation_delay_seconds: args.accumulator_activation_delay_seconds,
             has_bid_wall: args.has_bid_wall,
+            damm_v2_liquidity_token_amount: TOKENS_TO_DAMM_V2_LIQUIDITY,
         });
 
         let clock = Clock::get()?;

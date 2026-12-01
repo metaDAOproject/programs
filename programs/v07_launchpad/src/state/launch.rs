@@ -91,8 +91,11 @@ pub struct Launch {
     pub accumulator_activation_delay_seconds: u32,
     /// Whether the launch has a bid wall.
     pub has_bid_wall: bool,
+    /// Tokens put one-sided into the Meteora pool at completion. 0 means no pool.
+    pub damm_v2_liquidity_token_amount: u64,
 }
 
+/// The layout before `damm_v2_liquidity_token_amount` was added, read by `resize_launch`.
 #[account]
 #[derive(InitSpace)]
 pub struct OldLaunch {
@@ -159,4 +162,6 @@ pub struct OldLaunch {
     /// Number of seconds after launch start before the funding accumulator
     /// begins tracking.
     pub accumulator_activation_delay_seconds: u32,
+    /// Whether the launch has a bid wall.
+    pub has_bid_wall: bool,
 }

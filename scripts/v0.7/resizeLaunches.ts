@@ -36,9 +36,8 @@ async function main() {
   );
   console.log(`Program ID: ${launchpad.launchpad.programId.toBase58()}\n`);
 
-  const launchAccounts = await provider.connection.getProgramAccounts(
-    launchpad.launchpad.programId,
-    {
+  const getLaunchAccounts = () =>
+    provider.connection.getProgramAccounts(launchpad.launchpad.programId, {
       filters: [
         {
           memcmp: {
@@ -47,8 +46,9 @@ async function main() {
           },
         },
       ],
-    },
-  );
+    });
+
+  const launchAccounts = await getLaunchAccounts();
 
   console.log(`Found ${launchAccounts.length} Launches`);
   for (let i = 0; i < launchAccounts.length; i += batchSize) {
@@ -76,6 +76,21 @@ async function main() {
       ixs,
       `Resize Launches batch ${i / batchSize + 1}`,
     );
+  }
+
+  // Every Launch must end the run with the same account size.
+  const resizedLaunchAccounts = await getLaunchAccounts();
+  const launchCountBySize = new Map<number, number>();
+  for (const { account } of resizedLaunchAccounts) {
+    const size = account.data.length;
+    launchCountBySize.set(size, (launchCountBySize.get(size) ?? 0) + 1);
+  }
+  console.log("Launch account sizes after resizing:");
+  for (const [size, count] of launchCountBySize) {
+    console.log(`  ${size} bytes: ${count} Launches`);
+  }
+  if (launchCountBySize.size > 1) {
+    throw new Error("Launches don't all share one account size");
   }
 
   // Verify all accounts load through SDK

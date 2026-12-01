@@ -53,3 +53,24 @@ export async function initializeMintWithSeeds(
     launchSigner,
   };
 }
+
+const PRE_UPGRADE_LAUNCH_SIZE = 785;
+
+// Rewrites a Launch as the 785-byte layout from before damm_v2_liquidity_token_amount, rent-exempt at that size.
+export async function writePreUpgradeLaunch(
+  ctx: Mocha.Context,
+  launch: PublicKey,
+): Promise<void> {
+  const account = await ctx.banksClient.getAccount(launch);
+  const data = Buffer.from(account.data);
+  // The new field is serialized last, so it is the final 8 bytes of the encoded data.
+  const coder = ctx.launchpad_v7.launchpad.coder.accounts;
+  const encoded = await coder.encode("launch", coder.decode("launch", data));
+  data.fill(0, encoded.length - 8, encoded.length);
+  const rent = await ctx.banksClient.getRent();
+  ctx.context.setAccount(launch, {
+    ...account,
+    lamports: rent.minimumBalance(BigInt(PRE_UPGRADE_LAUNCH_SIZE)),
+    data: data.subarray(0, PRE_UPGRADE_LAUNCH_SIZE),
+  });
+}

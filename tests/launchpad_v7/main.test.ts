@@ -9,6 +9,7 @@ import setFundingRecordApproval from "./unit/setFundingRecordApproval.test.js";
 import claimAdditionalTokenAllocation from "./unit/claimAdditionalTokenAllocation.test.js";
 import initializePerformancePackage from "./unit/initializePerformancePackage.test.js";
 import extendLaunch from "./unit/extendLaunch.test.js";
+import resizeLaunch from "./unit/resizeLaunch.test.js";
 import { PublicKey } from "@solana/web3.js";
 import {
   LAUNCHPAD_V0_7_PROGRAM_ID,
@@ -90,4 +91,5 @@ export default function suite() {
     claimAdditionalTokenAllocation,
   );
   describe("#extend_launch_v7", extendLaunch);
+  describe("#resize_launch_v7", resizeLaunch);
 }

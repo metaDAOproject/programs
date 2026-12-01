@@ -66,4 +66,8 @@ pub enum LaunchpadError {
     InvalidAccumulatorActivationDelaySeconds,
     #[msg("The extend duration would exceed the maximum allowed launch duration")]
     ExtendDurationExceedsMax,
+    #[msg("Meteora liquidity must be a whole number of tokens, at most 4,295,048,016")]
+    InvalidDammV2LiquidityTokenAmount,
+    #[msg("Launch account must be resized with resize_launch first")]
+    AccountNotMigrated,
 }
