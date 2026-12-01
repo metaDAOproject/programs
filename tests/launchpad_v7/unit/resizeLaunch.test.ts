@@ -8,7 +8,13 @@ import { assert } from "chai";
 import { LaunchpadClient, MAINNET_USDC } from "@metadaoproject/programs";
 import BN from "bn.js";
 import { createLookupTableForTransaction, expectError } from "../../utils.js";
-import { initializeMintWithSeeds, writePreUpgradeLaunch } from "../utils.js";
+import {
+  completeLaunch,
+  getMeteoraPoolAddrs,
+  initializeMintWithSeeds,
+  writePreUpgradeLaunch,
+} from "../utils.js";
+import { getAccount } from "../../litesvm/index.js";
 
 const PRE_UPGRADE_SIZE = 785;
 const MIGRATED_SIZE = 793;
@@ -123,6 +129,82 @@ export default function suite() {
       .accounts({ launch, payer: this.payer.publicKey })
       .rpc()
       .then(callbacks[0], callbacks[1]);
+  });
+
+  it("completes a resized launch with 900,000 tokens in its Meteora pool", async function () {
+    const raiseAmount = new BN(1_000 * 10 ** 6);
+    const launchAuthority = Keypair.generate();
+    const result = await initializeMintWithSeeds(
+      this.banksClient,
+      this.launchpad_v7,
+      this.payer,
+    );
+    const resizedMint = result.tokenMint;
+    const resizedLaunch = result.launch;
+
+    await launchpadClient
+      .initializeLaunchIx({
+        tokenName: "META",
+        tokenSymbol: "META",
+        tokenUri: "https://example.com",
+        minimumRaiseAmount: raiseAmount,
+        secondsForLaunch: 60 * 60 * 24 * 4,
+        baseMint: resizedMint,
+        quoteMint: MAINNET_USDC,
+        monthlySpendingLimitAmount: new BN(100 * 10 ** 6),
+        monthlySpendingLimitMembers: [this.payer.publicKey],
+        performancePackageGrantee: Keypair.generate().publicKey,
+        performancePackageTokenAmount: new BN(5_000_000 * 10 ** 6),
+        monthsUntilInsidersCanUnlock: 24,
+        teamAddress: PublicKey.default,
+        launchAuthority: launchAuthority.publicKey,
+        hasBidWall: false,
+      })
+      .rpc();
+
+    await launchpadClient
+      .startLaunchIx({
+        launch: resizedLaunch,
+        launchAuthority: launchAuthority.publicKey,
+      })
+      .signers([launchAuthority])
+      .rpc();
+
+    await launchpadClient
+      .fundIx({ launch: resizedLaunch, amount: raiseAmount })
+      .rpc();
+
+    await this.advanceBySeconds(60 * 60 * 24 * 5);
+
+    await launchpadClient.closeLaunchIx({ launch: resizedLaunch }).rpc();
+
+    await launchpadClient
+      .setFundingRecordApprovalIx({
+        launch: resizedLaunch,
+        funder: this.payer.publicKey,
+        launchAuthority: launchAuthority.publicKey,
+        approvedAmount: raiseAmount,
+      })
+      .signers([launchAuthority])
+      .rpc();
+
+    await writePreUpgradeLaunch(this, resizedLaunch);
+
+    await launchpadClient.launchpad.methods
+      .resizeLaunch()
+      .accounts({ launch: resizedLaunch, payer: this.payer.publicKey })
+      .rpc();
+
+    await completeLaunch(this, resizedLaunch, resizedMint, launchAuthority);
+
+    const { tokenAVault } = getMeteoraPoolAddrs(resizedMint);
+    const launchAccount = await launchpadClient.getLaunch(resizedLaunch);
+    const poolTokenVault = await getAccount(this.banksClient, tokenAVault);
+
+    assert.exists(launchAccount.state.complete);
+    // The pool rounds its deposit, so it takes up to one token less than the amount.
+    assert.isAtMost(Number(poolTokenVault.amount), 900_000 * 10 ** 6);
+    assert.isAbove(Number(poolTokenVault.amount), 899_999 * 10 ** 6);
   });
 
   describe("on a launch that has not been resized", function () {

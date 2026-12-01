@@ -34,9 +34,7 @@ pub const TOKENS_TO_PARTICIPANTS: u64 = 10_000_000 * TOKEN_SCALE;
 /// 20% to liquidity
 pub const TOKENS_TO_FUTARCHY_LIQUIDITY: u64 = 2_000_000 * TOKEN_SCALE;
 /// Meteora tokens for launches created before the amount was configurable.
-pub const TOKENS_TO_DAMM_V2_LIQUIDITY: u64 = TOKENS_TO_DAMM_V2_LIQUIDITY_UNSCALED * TOKEN_SCALE;
-/// we need this to prevent overflow
-pub const TOKENS_TO_DAMM_V2_LIQUIDITY_UNSCALED: u64 = 900_000;
+pub const TOKENS_TO_DAMM_V2_LIQUIDITY: u64 = 900_000 * TOKEN_SCALE;
 /// 15% of the floating supply to stake
 pub const PROPOSAL_MIN_STAKE_TOKENS: u64 = 1_500_000 * TOKEN_SCALE;
 

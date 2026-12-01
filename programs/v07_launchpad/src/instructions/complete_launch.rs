@@ -17,9 +17,8 @@ use crate::error::LaunchpadError;
 use crate::events::{CommonFields, LaunchCloseEvent, LaunchCompletedEvent};
 use crate::state::{Launch, LaunchState};
 use crate::{
-    metadao_multisig_vault, PRICE_SCALE, PROPOSAL_MIN_STAKE_TOKENS,
-    TOKENS_TO_DAMM_V2_LIQUIDITY_UNSCALED, TOKENS_TO_FUTARCHY_LIQUIDITY, TOKENS_TO_PARTICIPANTS,
-    TOKEN_SCALE,
+    metadao_multisig_vault, PRICE_SCALE, PROPOSAL_MIN_STAKE_TOKENS, TOKENS_TO_FUTARCHY_LIQUIDITY,
+    TOKENS_TO_PARTICIPANTS, TOKEN_SCALE,
 };
 use anchor_spl::metadata::{
     mpl_token_metadata::ID as MPL_TOKEN_METADATA_PROGRAM_ID, update_metadata_accounts_v2, Metadata,
@@ -346,12 +345,17 @@ impl CompleteLaunch<'_> {
             launch_signer,
         )?;
 
-        ctx.accounts.provide_single_sided_meteora_liquidity(
-            launch_total_approved_amount,
-            ctx.bumps.meteora_accounts.position_nft_mint,
-            ctx.bumps.meteora_accounts.pool_creator_authority,
-            launch_signer_seeds,
-        )?;
+        // A launch with no Meteora tokens gets no Meteora pool.
+        let tokens_to_damm_v2 = ctx.accounts.launch.damm_v2_liquidity_token_amount;
+        if tokens_to_damm_v2 > 0 {
+            ctx.accounts.provide_single_sided_meteora_liquidity(
+                launch_total_approved_amount,
+                tokens_to_damm_v2,
+                ctx.bumps.meteora_accounts.position_nft_mint,
+                ctx.bumps.meteora_accounts.pool_creator_authority,
+                launch_signer_seeds,
+            )?;
+        }
 
         ctx.accounts
             .send_usdc_to_dao(usdc_to_dao_treasury, launch_signer)?;
@@ -387,7 +391,10 @@ impl CompleteLaunch<'_> {
 
         let refundable_usdc = launch.total_committed_amount - launch_total_approved_amount;
 
-        ctx.accounts.verify_position_nft()?;
+        // The position NFT only exists when the Meteora pool was created.
+        if tokens_to_damm_v2 > 0 {
+            ctx.accounts.verify_position_nft()?;
+        }
         ctx.accounts.verify_vaults(refundable_usdc)?;
 
         Ok(())
@@ -533,6 +540,7 @@ impl CompleteLaunch<'_> {
     fn provide_single_sided_meteora_liquidity(
         &self,
         final_raise_amount: u64,
+        tokens_to_lp: u64,
         position_nft_mint_bump: u8,
         pool_creator_authority_bump: u8,
         launch_signer_seeds: &[&[u8]],
@@ -594,7 +602,7 @@ impl CompleteLaunch<'_> {
 
         // ref: https://github.com/MeteoraAg/damm-v2-sdk/blob/3d740ea8434af20a024d5d6fd08d60792dca9ca4/src/helpers/curve.ts#L36-L45
         // do it this way to avoid overflow
-        let liquidity = ((MAX_SQRT_PRICE * TOKENS_TO_DAMM_V2_LIQUIDITY_UNSCALED as u128)
+        let liquidity = ((MAX_SQRT_PRICE * (tokens_to_lp / TOKEN_SCALE) as u128)
             / (MAX_SQRT_PRICE - sqrt_price))
             * TOKEN_SCALE as u128
             * sqrt_price;
