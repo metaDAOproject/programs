@@ -3314,6 +3314,10 @@
           {
             "name": "has_bid_wall",
             "type": "bool"
+          },
+          {
+            "name": "damm_v2_liquidity_token_amount",
+            "type": "u64"
           }
         ]
       }
@@ -3885,6 +3889,10 @@
           {
             "name": "has_bid_wall",
             "type": "bool"
+          },
+          {
+            "name": "damm_v2_liquidity_token_amount",
+            "type": "u64"
           }
         ]
       }

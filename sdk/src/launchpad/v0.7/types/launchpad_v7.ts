@@ -2947,6 +2947,10 @@ export type LaunchpadV7 = {
             name: "hasBidWall";
             type: "bool";
           },
+          {
+            name: "dammV2LiquidityTokenAmount";
+            type: "u64";
+          },
         ];
       };
     },
@@ -3487,6 +3491,10 @@ export type LaunchpadV7 = {
           {
             name: "hasBidWall";
             type: "bool";
+          },
+          {
+            name: "dammV2LiquidityTokenAmount";
+            type: "u64";
           },
         ];
       };
