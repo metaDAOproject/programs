@@ -7,9 +7,15 @@ import {
   PerformancePackageV2Client,
 } from "@metadaoproject/programs";
 import type {
+  Dao,
   PerformancePackageV2LimitsParams,
   PerformancePackageV2OracleReader,
 } from "@metadaoproject/programs";
+import {
+  getActiveWithdrawalPolicy,
+  getMaxTokenWithdrawal,
+  getTokenQuoteUsage,
+} from "@metadaoproject/programs/performance_package_v2/v0.7/withdrawalLimits";
 import {
   createThresholdReward,
   patchPackage,
@@ -94,6 +100,28 @@ export default function suite() {
 
   function storedPackage() {
     return ppClient.fetchPerformancePackage(performancePackage);
+  }
+
+  // The SDK's maximum token withdrawal at the current clock. The Dao is the one
+  // the oracle reader names, fetched only while limits are active, which is
+  // when the program reads it.
+  async function maxWithdrawal(ctx: Mocha.Context) {
+    const stored = await storedPackage();
+    const clock = await ctx.banksClient.getClock();
+    const now = Number(clock.unixTimestamp);
+
+    const daoAddress = stored.oracleReader.futarchyTwap?.amm;
+    let storedDao: Dao | undefined;
+    if (getActiveWithdrawalPolicy(stored, now) && daoAddress) {
+      storedDao = await ctx.futarchy.getDao(daoAddress);
+    }
+
+    const maximum = getMaxTokenWithdrawal({
+      performancePackage: stored,
+      now,
+      dao: storedDao,
+    });
+    return maximum.toString();
   }
 
   // Every package here uses the Time oracle, and no withdrawal passes a Dao.
@@ -182,6 +210,9 @@ export default function suite() {
     });
 
     it("mints the whole withdrawable balance, then rejects one atom more", async function () {
+      const maximumBefore = await maxWithdrawal(this);
+      assert.equal(maximumBefore, UNLOCKED_AMOUNT.toString());
+
       await withdrawTokensIx(UNLOCKED_AMOUNT).signers([recipient]).rpc();
 
       const balanceAfterWithdrawal = await this.getTokenBalance(
@@ -209,7 +240,9 @@ export default function suite() {
         mint,
         recipient.publicKey,
       );
+      const maximumAfter = await maxWithdrawal(this);
       assert.equal(balanceAfterRejection, BigInt(UNLOCKED_AMOUNT));
+      assert.equal(maximumAfter, "0");
     });
 
     it("rejects a zero amount", async function () {
@@ -393,7 +426,7 @@ export default function suite() {
     async function withdrawAndReadEvent(
       ctx: Mocha.Context,
       amount: number,
-      overrides: { dao?: PublicKey | null } = {},
+      overrides: { maxQuoteValue?: BN; dao?: PublicKey | null } = {},
     ) {
       const tx = await withdrawTokensIx(amount, {
         dao,
@@ -419,6 +452,48 @@ export default function suite() {
     ) {
       const callbacks = expectError(error, message);
       await withdraw(amount, overrides).then(callbacks[0], callbacks[1]);
+    }
+
+    // Checks the SDK's maximum against the program: it must equal `expected`,
+    // one atom more must be rejected with `errorAbove`, and exactly the maximum
+    // must then go through. Returns the withdrawal's event.
+    async function withdrawMaximum(
+      ctx: Mocha.Context,
+      expected: number,
+      errorAbove: string,
+      overrides: { maxQuoteValue?: BN; dao?: PublicKey | null } = {},
+    ) {
+      const maximum = await maxWithdrawal(ctx);
+      assert.equal(maximum, expected.toString());
+
+      await expectWithdrawError(
+        expected + 1,
+        errorAbove,
+        "withdrew one atom more than the SDK's maximum",
+        overrides,
+      );
+
+      return withdrawAndReadEvent(ctx, expected, overrides);
+    }
+
+    // The SDK's maximum must be zero, and the program must reject a single atom with `error`.
+    async function expectNothingWithdrawable(
+      ctx: Mocha.Context,
+      error: string,
+      message: string,
+    ) {
+      const maximum = await maxWithdrawal(ctx);
+      assert.equal(maximum, "0");
+
+      await expectWithdrawError(1, error, message);
+    }
+
+    // The SDK must refuse to compute a maximum, with an error that mentions `reason`.
+    async function expectNoMaximum(ctx: Mocha.Context, reason: string) {
+      await maxWithdrawal(ctx).then(
+        () => assert.fail("the SDK computed a maximum withdrawal"),
+        (error: Error) => assert.include(error.message, reason),
+      );
     }
 
     async function usage() {
@@ -447,9 +522,10 @@ export default function suite() {
         },
       });
 
-      const withdrawn = await withdrawAndReadEvent(
+      const withdrawn = await withdrawMaximum(
         this,
         CAPPED_UNLOCKED_AMOUNT,
+        "InsufficientWithdrawableBalance",
         { dao: null },
       );
 
@@ -471,7 +547,11 @@ export default function suite() {
       await setupCappedPackage(this);
       const storedBefore = await storedPackage();
 
-      const withdrawn = await withdrawAndReadEvent(this, TOKEN_CAP);
+      const withdrawn = await withdrawMaximum(
+        this,
+        TOKEN_CAP,
+        "TokenWindowLimitExceeded",
+      );
 
       const recipientBalance = await this.getTokenBalance(
         mint,
@@ -509,8 +589,8 @@ export default function suite() {
         TOKEN_CAP_QUOTE_VALUE,
       );
 
-      await expectWithdrawError(
-        1,
+      await expectNothingWithdrawable(
+        this,
         "TokenWindowLimitExceeded",
         "withdrew past the window's token cap",
       );
@@ -521,10 +601,10 @@ export default function suite() {
 
     it("frees the cap and resets the counters in the next window", async function () {
       await setupCappedPackage(this);
-      await withdraw(TOKEN_CAP);
+      await withdrawMaximum(this, TOKEN_CAP, "TokenWindowLimitExceeded");
 
       await this.advanceBySeconds(THIRTY_DAYS);
-      await withdraw(TOKEN_CAP);
+      await withdrawMaximum(this, TOKEN_CAP, "TokenWindowLimitExceeded");
 
       const recipientBalance = await this.getTokenBalance(
         mint,
@@ -543,12 +623,17 @@ export default function suite() {
       await setupCappedPackage(this);
 
       await advanceTo(this, startTimestamp + THIRTY_DAYS - 1);
-      await withdraw(TOKEN_CAP);
+      await withdrawMaximum(this, TOKEN_CAP, "TokenWindowLimitExceeded");
       const usageBeforeBoundary = await usage();
       assert.equal(usageBeforeBoundary.windowIndex, "0");
+      await expectNothingWithdrawable(
+        this,
+        "TokenWindowLimitExceeded",
+        "withdrew past the token cap in the window's last second",
+      );
 
       await this.advanceBySeconds(1);
-      await withdraw(TOKEN_CAP);
+      await withdrawMaximum(this, TOKEN_CAP, "TokenWindowLimitExceeded");
 
       const recipientBalance = await this.getTokenBalance(
         mint,
@@ -568,7 +653,7 @@ export default function suite() {
 
       await withdraw(100_000 * 10 ** 6);
       await withdraw(100_000 * 10 ** 6);
-      await withdraw(50_000 * 10 ** 6);
+      await withdrawMaximum(this, 50_000 * 10 ** 6, "TokenWindowLimitExceeded");
 
       const usageAfter = await usage();
       assert.deepEqual(usageAfter, {
@@ -577,8 +662,8 @@ export default function suite() {
         quoteUsed: TOKEN_CAP_QUOTE_VALUE,
       });
 
-      await expectWithdrawError(
-        1,
+      await expectNothingWithdrawable(
+        this,
         "TokenWindowLimitExceeded",
         "withdrew past the token cap shared by earlier withdrawals",
       );
@@ -590,7 +675,11 @@ export default function suite() {
         reserves: { base: ONE_MILLION_TOKENS, quote: 125_000n * 10n ** 6n },
       });
 
-      const withdrawn = await withdrawAndReadEvent(this, 200_000 * 10 ** 6);
+      const withdrawn = await withdrawMaximum(
+        this,
+        200_000 * 10 ** 6,
+        "QuoteWindowLimitExceeded",
+      );
 
       const usageAfter = await usage();
       assert.equal(withdrawn.capped.price.toString(), "125000000000");
@@ -600,11 +689,23 @@ export default function suite() {
         quoteUsed: QUOTE_CAP.toString(),
       });
 
-      await expectWithdrawError(
-        1,
+      await expectNothingWithdrawable(
+        this,
         "QuoteWindowLimitExceeded",
         "withdrew past the window's quote cap",
       );
+    });
+
+    it("fills the quote cap with the last atom whose rounded-up value fits", async function () {
+      // At the reserve price of $0.13 the quote cap pays for 192,307.692307 tokens plus a fraction of an atom.
+      await setupCappedPackage(this, {
+        reserves: { base: ONE_MILLION_TOKENS, quote: 130_000n * 10n ** 6n },
+      });
+
+      await withdrawMaximum(this, 192_307_692_307, "QuoteWindowLimitExceeded");
+
+      const usageAfter = await usage();
+      assert.equal(usageAfter.quoteUsed, QUOTE_CAP.toString());
     });
 
     it("values at the observation when the pool has no base reserves", async function () {
@@ -612,7 +713,7 @@ export default function suite() {
         reserves: { base: 0n, quote: 1_000_000n },
       });
 
-      await withdraw(TOKEN_CAP);
+      await withdrawMaximum(this, TOKEN_CAP, "TokenWindowLimitExceeded");
 
       const usageAfter = await usage();
       assert.equal(usageAfter.quoteUsed, TOKEN_CAP_QUOTE_VALUE);
@@ -620,17 +721,31 @@ export default function suite() {
 
     it("rounds the quote value up", async function () {
       await setupCappedPackage(this);
+      const storedDao = await this.futarchy.getDao(dao);
+      const oneAtomQuoteUsage = getTokenQuoteUsage(storedDao, new BN(1));
 
       // One token atom is worth 0.08 quote atoms at the observation
       await withdraw(1);
 
-      const usageAfter = await usage();
-      assert.equal(usageAfter.quoteUsed, "1");
+      const usageAfterOneAtom = await usage();
+      assert.equal(usageAfterOneAtom.quoteUsed, "1");
+      assert.equal(oneAtomQuoteUsage.toString(), "1");
+
+      // The rest of the token cap is valued and rounded up on its own
+      await withdrawMaximum(this, TOKEN_CAP - 1, "TokenWindowLimitExceeded");
+
+      const usageAfterMaximum = await usage();
+      assert.equal(usageAfterMaximum.quoteUsed, "20000000001");
     });
 
     it("rejects a quote value that does not fit in a u64", async function () {
       await setupCappedPackage(this, { observation: 10n ** 26n });
 
+      await expectNothingWithdrawable(
+        this,
+        "QuoteWindowLimitExceeded",
+        "withdrew one atom valued above the whole quote cap",
+      );
       await expectWithdrawError(
         TOKEN_CAP,
         "QuoteWindowLimitExceeded",
@@ -641,6 +756,7 @@ export default function suite() {
     it("rejects a zero observation even with a reserve price", async function () {
       await setupCappedPackage(this, { observation: 0n });
 
+      await expectNoMaximum(this, "no price observation");
       await expectWithdrawError(
         1,
         "InvalidPriceObservation",
@@ -652,13 +768,11 @@ export default function suite() {
       const unlockedAmount = 100_000 * 10 ** 6;
       await setupCappedPackage(this, { unlockedAmount });
 
-      await expectWithdrawError(
-        unlockedAmount + 1,
+      await withdrawMaximum(
+        this,
+        unlockedAmount,
         "InsufficientWithdrawableBalance",
-        "withdrew more than the unlocked tranche",
       );
-
-      await withdraw(unlockedAmount);
 
       const usageAfter = await usage();
       assert.deepEqual(usageAfter, {
@@ -673,8 +787,8 @@ export default function suite() {
         limits: { withdrawalMode: { sell: {} } },
       });
 
-      await expectWithdrawError(
-        1,
+      await expectNothingWithdrawable(
+        this,
         "WithdrawTokensDisabled",
         "withdrew tokens under mode Sell",
       );
@@ -685,7 +799,7 @@ export default function suite() {
         limits: { withdrawalMode: { tokens: {} } },
       });
 
-      await withdraw(TOKEN_CAP);
+      await withdrawMaximum(this, TOKEN_CAP, "TokenWindowLimitExceeded");
 
       const usageAfter = await usage();
       assert.equal(usageAfter.tokensUsed, TOKEN_CAP.toString());
@@ -693,7 +807,9 @@ export default function suite() {
 
     it("rejects a withdrawal valued one atom above the recipient's maximum, then accepts it at exactly the maximum", async function () {
       await setupCappedPackage(this);
-      const exact = new BN(TOKEN_CAP_QUOTE_VALUE);
+      const storedDao = await this.futarchy.getDao(dao);
+      const exact = getTokenQuoteUsage(storedDao, new BN(TOKEN_CAP));
+      assert.equal(exact.toString(), TOKEN_CAP_QUOTE_VALUE);
 
       await expectWithdrawError(
         TOKEN_CAP,
@@ -714,7 +830,9 @@ export default function suite() {
       });
       assert.equal(balanceAfterRejection, 0n);
 
-      await withdraw(TOKEN_CAP, { maxQuoteValue: exact });
+      await withdrawMaximum(this, TOKEN_CAP, "TokenWindowLimitExceeded", {
+        maxQuoteValue: exact,
+      });
 
       const usageAfterWithdrawal = await usage();
       assert.equal(usageAfterWithdrawal.quoteUsed, TOKEN_CAP_QUOTE_VALUE);
@@ -780,6 +898,7 @@ export default function suite() {
       const otherMint = await this.createMint(this.payer.publicKey, 6);
       await setupCappedPackage(this, { daoBaseMint: otherMint });
 
+      await expectNoMaximum(this, "not the package's mint");
       await expectWithdrawError(
         1,
         "OracleMintMismatch",
@@ -805,6 +924,7 @@ export default function suite() {
         oracleReader: { time: {} } as PerformancePackageV2OracleReader,
       });
 
+      await expectNoMaximum(this, "a Dao is needed");
       await expectWithdrawError(
         1,
         "LimitsRequireFutarchyOracle",
