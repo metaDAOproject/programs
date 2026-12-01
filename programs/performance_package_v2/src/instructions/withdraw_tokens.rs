@@ -11,8 +11,8 @@ use mint_governor::{
 };
 
 use crate::{
-    CommonFields, PerformancePackage, PerformancePackageError, TokensWithdrawnEvent,
-    PERFORMANCE_PACKAGE_SEED,
+    quote_value_at_price, read_dao, valuation_price, CappedWithdrawal, CommonFields,
+    PerformancePackage, PerformancePackageError, TokensWithdrawnEvent, PERFORMANCE_PACKAGE_SEED,
 };
 
 #[derive(AnchorSerialize, AnchorDeserialize, Clone)]
@@ -85,14 +85,59 @@ impl WithdrawTokens<'_> {
     }
 
     pub fn handle(ctx: Context<Self>, args: WithdrawTokensArgs) -> Result<()> {
-        let amount = args.amount;
-        let pp = &ctx.accounts.performance_package;
+        let WithdrawTokensArgs {
+            amount,
+            max_quote_value,
+        } = args;
+        let clock = Clock::get()?;
+        let now = clock.unix_timestamp;
+        let pp = &mut ctx.accounts.performance_package;
 
         require_gte!(
             pp.withdrawable()?,
             amount,
             PerformancePackageError::InsufficientWithdrawableBalance
         );
+
+        // Reading the Dao borrows the whole package, so the policy is updated on a copy and stored back
+        let capped = match pp.active_policy(now).copied() {
+            Some(mut policy) => {
+                require!(
+                    policy.limits.withdrawal_mode.allows_tokens(),
+                    PerformancePackageError::WithdrawTokensDisabled
+                );
+
+                policy.roll_if_new_window(now);
+                policy.assert_tokens_fit(amount)?;
+
+                let dao_info = ctx
+                    .accounts
+                    .dao
+                    .as_ref()
+                    .ok_or(PerformancePackageError::OracleMissingAccount)?;
+                let dao = read_dao(dao_info, pp)?;
+                let price = valuation_price(&dao)?;
+                let quote_value = quote_value_at_price(amount, price)?;
+                // Ensure the withdrawal is not valued above the recipient's maximum.
+                require_gte!(
+                    max_quote_value,
+                    quote_value,
+                    PerformancePackageError::MaxQuoteValueExceeded
+                );
+                policy.assert_quote_fits(quote_value)?;
+
+                policy.record_withdrawal(amount, quote_value);
+                pp.withdrawal_policy = Some(policy);
+
+                Some(CappedWithdrawal {
+                    price,
+                    quote_value,
+                    usage: policy.usage,
+                })
+            }
+            // No active policy means no limits apply, so the Dao is not read
+            None => None,
+        };
 
         let create_key = pp.create_key;
         let bump = pp.bump;
@@ -123,8 +168,6 @@ impl WithdrawTokens<'_> {
         pp.total_rewards_paid_out += amount;
         pp.seq_num += 1;
 
-        let clock = Clock::get()?;
-
         emit_cpi!(TokensWithdrawnEvent {
             common: CommonFields {
                 slot: clock.slot,
@@ -134,7 +177,7 @@ impl WithdrawTokens<'_> {
             performance_package: pp.key(),
             recipient: pp.recipient,
             amount,
-            capped: None,
+            capped,
             pp_created_at_timestamp: pp.created_at_timestamp,
         });
 

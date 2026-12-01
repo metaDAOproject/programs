@@ -481,6 +481,13 @@ impl PerformancePackage {
             .ok_or(PerformancePackageError::InvariantViolated)?;
         Ok(withdrawable)
     }
+
+    /// The policy whose limits are still in force at `now`, if any.
+    pub fn active_policy(&mut self, now: i64) -> Option<&mut WithdrawalPolicy> {
+        self.withdrawal_policy
+            .as_mut()
+            .filter(|policy| now < policy.limits.end_timestamp)
+    }
 }
 
 /// The 0.7.0 layout, decoded by the resize before an account is migrated
@@ -517,6 +524,59 @@ impl WithdrawalPolicy {
             usage: WindowUsage::default(),
         }
     }
+
+    /// Reset the counters if `now` falls in a later window than the last withdrawal.
+    pub fn roll_if_new_window(&mut self, now: i64) {
+        let window_index = (now - self.limits.start_timestamp) / self.limits.window_seconds as i64;
+
+        if window_index != self.usage.window_index {
+            self.usage = WindowUsage {
+                window_index,
+                tokens_used: 0,
+                quote_used: 0,
+            };
+        }
+    }
+
+    /// Ensure `amount` more base tokens fit under the window's token cap.
+    pub fn assert_tokens_fit(&self, amount: u64) -> Result<()> {
+        let tokens_used = self
+            .usage
+            .tokens_used
+            .checked_add(amount)
+            .ok_or(PerformancePackageError::TokenWindowLimitExceeded)?;
+
+        require_gte!(
+            self.limits.max_tokens_per_window,
+            tokens_used,
+            PerformancePackageError::TokenWindowLimitExceeded
+        );
+
+        Ok(())
+    }
+
+    /// Ensure `quote_value` more quote atoms fit under the window's quote cap.
+    pub fn assert_quote_fits(&self, quote_value: u64) -> Result<()> {
+        let quote_used = self
+            .usage
+            .quote_used
+            .checked_add(quote_value)
+            .ok_or(PerformancePackageError::QuoteWindowLimitExceeded)?;
+
+        require_gte!(
+            self.limits.max_quote_per_window,
+            quote_used,
+            PerformancePackageError::QuoteWindowLimitExceeded
+        );
+
+        Ok(())
+    }
+
+    /// Count a withdrawal that passed both cap checks against the window.
+    pub fn record_withdrawal(&mut self, amount: u64, quote_value: u64) {
+        self.usage.tokens_used += amount;
+        self.usage.quote_used += quote_value;
+    }
 }
 
 /// Usage in the window the last withdrawal fell in
@@ -551,6 +611,12 @@ pub enum WithdrawalMode {
     Tokens,
     Sell,
     Both,
+}
+
+impl WithdrawalMode {
+    pub fn allows_tokens(&self) -> bool {
+        matches!(self, WithdrawalMode::Tokens | WithdrawalMode::Both)
+    }
 }
 
 /// What the two parties agree on; the program supplies `start_timestamp`

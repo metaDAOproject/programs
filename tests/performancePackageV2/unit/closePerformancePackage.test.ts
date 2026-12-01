@@ -19,12 +19,20 @@ import {
   PerformancePackageV2Client,
 } from "@metadaoproject/programs";
 import { getAccount } from "../../litesvm/index.js";
-import { setupPerformancePackageV2, createThresholdReward } from "../utils.js";
+import {
+  createThresholdReward,
+  patchPackage,
+  runTwapUnlockCycle,
+  setupPackageOnDao,
+  setupPerformancePackageV2,
+} from "../utils.js";
 import { decodeCpiEvents, expectError } from "../../utils.js";
 
 const UNLOCKED_AMOUNT = 100_000_000;
 const TOTAL_AMOUNT = 300_000_000;
 const ONE_DAY = 24 * 60 * 60;
+// A TWAP of one quote atom per base atom, at the oracle's 1e12 scale.
+const ONE_DOLLAR_TWAP = 10n ** 12n;
 
 export default function suite() {
   let mintGovernorClient: MintGovernorClient;
@@ -90,7 +98,7 @@ export default function suite() {
     await ppClient.completeUnlockIx({ performancePackage }).rpc();
   }
 
-  function withdraw(amount: number) {
+  function withdraw(amount: number, dao?: PublicKey) {
     return ppClient
       .withdrawTokensIx({
         performancePackage,
@@ -99,6 +107,7 @@ export default function suite() {
         mintAuthority,
         recipient: recipient.publicKey,
         amount: new BN(amount),
+        dao,
       })
       .signers([recipient])
       .rpc();
@@ -187,6 +196,77 @@ export default function suite() {
     assert.equal(
       closed.common.performancePackageSeqNum.toNumber(),
       stored.seqNum.toNumber() + 1,
+    );
+  });
+
+  it("mints everything owed when the window's token cap is full and the mode only allows selling", async function () {
+    const clock = await this.banksClient.getClock();
+    const now = Number(clock.unixTimestamp);
+    const tokenCap = 40_000_000;
+    let dao: PublicKey;
+    ({ performancePackage, mint, mintGovernor, mintAuthority, dao } =
+      await setupPackageOnDao(this, {
+        recipient: recipient.publicKey,
+        minDuration: 10,
+        rewardFunction: createThresholdReward([
+          {
+            threshold: new BN(ONE_DOLLAR_TWAP.toString()),
+            cumulativeAmount: new BN(UNLOCKED_AMOUNT),
+          },
+          {
+            threshold: new BN((2n * ONE_DOLLAR_TWAP).toString()),
+            cumulativeAmount: new BN(TOTAL_AMOUNT),
+          },
+        ]),
+        withdrawalLimits: {
+          endTimestamp: new BN(now + 365 * ONE_DAY),
+          windowSeconds: 30 * ONE_DAY,
+          maxTokensPerWindow: new BN(tokenCap),
+          maxQuotePerWindow: new BN(1_000_000_000_000),
+          withdrawalMode: { both: {} },
+        },
+      }));
+    await runTwapUnlockCycle(this, {
+      performancePackage,
+      dao,
+      recipient,
+      twap: ONE_DOLLAR_TWAP,
+    });
+    await withdraw(tokenCap, dao);
+
+    // The mode is written straight into the account, so the cap filled above stays full.
+    const { withdrawalPolicy } =
+      await ppClient.fetchPerformancePackage(performancePackage);
+    await patchPackage(this, performancePackage, {
+      withdrawalPolicy: {
+        ...withdrawalPolicy,
+        limits: { ...withdrawalPolicy.limits, withdrawalMode: { sell: {} } },
+      },
+    });
+
+    const stored = await ppClient.fetchPerformancePackage(performancePackage);
+    assert.isDefined(stored.withdrawalPolicy.limits.withdrawalMode.sell);
+    assert.equal(
+      stored.withdrawalPolicy.usage.tokensUsed.toString(),
+      tokenCap.toString(),
+    );
+
+    const closed = await closeAndReadEvent(this);
+
+    const recipientBalance = await this.getTokenBalance(
+      mint,
+      recipient.publicKey,
+    );
+    const mintAccount = await this.getMint(mint);
+    const packageAccount =
+      await this.banksClient.getAccount(performancePackage);
+    assert.equal(recipientBalance, BigInt(UNLOCKED_AMOUNT));
+    assert.equal(mintAccount.supply, BigInt(UNLOCKED_AMOUNT));
+    assert.isNull(packageAccount);
+    assert.equal(closed.amountMinted.toString(), "60000000");
+    assert.equal(
+      closed.totalRewardsPaidOut.toString(),
+      UNLOCKED_AMOUNT.toString(),
     );
   });
 

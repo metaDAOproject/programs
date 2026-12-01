@@ -20,7 +20,7 @@ import {
   createThresholdReward,
   createFutarchyTwapOracle,
   setupDaoForTwapTests,
-  setDaoOracle,
+  runTwapUnlockCycle,
 } from "../utils.js";
 import { expectError } from "../../utils.js";
 
@@ -88,37 +88,6 @@ export default function suite() {
         ]),
       },
     );
-  }
-
-  // Runs one unlock cycle with the Dao's aggregator written so that the TWAP
-  // between the start and the completion is exactly `twap`.
-  async function runTwapUnlockCycle(
-    ctx: Mocha.Context,
-    {
-      performancePackage,
-      dao,
-      recipient,
-      twap,
-    }: {
-      performancePackage: PublicKey;
-      dao: PublicKey;
-      recipient: Keypair;
-      twap: bigint;
-    },
-  ) {
-    const startAggregator = 10n ** 12n;
-
-    await setDaoOracle(ctx, dao, { aggregator: startAggregator });
-    await ppClient
-      .startUnlockIx({ performancePackage, signer: recipient.publicKey, dao })
-      .signers([recipient])
-      .rpc();
-
-    await ctx.advanceBySeconds(MIN_DURATION);
-    await setDaoOracle(ctx, dao, {
-      aggregator: startAggregator + twap * BigInt(MIN_DURATION),
-    });
-    await ppClient.completeUnlockIx({ performancePackage, dao }).rpc();
   }
 
   async function assertNothingMinted(
