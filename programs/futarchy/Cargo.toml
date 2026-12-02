@@ -22,6 +22,7 @@ idl-build = [
     "squads-multisig-program/idl-build",
 ]
 default = []
+devnet = []
 production = []
 
 [dependencies]
