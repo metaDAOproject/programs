@@ -1,13 +1,8 @@
-import {
-  Keypair,
-  PublicKey,
-  TransactionMessage,
-  VersionedTransaction,
-} from "@solana/web3.js";
+import { Keypair, PublicKey } from "@solana/web3.js";
 import { assert } from "chai";
 import { LaunchpadClient, MAINNET_USDC } from "@metadaoproject/programs";
 import BN from "bn.js";
-import { createLookupTableForTransaction, expectError } from "../../utils.js";
+import { expectError } from "../../utils.js";
 import {
   completeLaunch,
   getMeteoraPoolAddrs,
@@ -18,9 +13,56 @@ import { getAccount } from "../../litesvm/index.js";
 
 const PRE_UPGRADE_SIZE = 785;
 const MIGRATED_SIZE = 793;
+const MINIMUM_RAISE = new BN(1_000 * 10 ** 6);
 
 // Plain JSON view of a fetched launch so two snapshots can be deep-compared.
 const snapshot = (launch: any) => JSON.parse(JSON.stringify(launch));
+
+// Initializes, starts, funds and closes a launch with a 1,000 USDC minimum raise; funding below that leaves it Refunding.
+async function fundAndCloseLaunch(ctx: Mocha.Context, fundAmount: BN) {
+  const { tokenMint: mint, launch } = await initializeMintWithSeeds(
+    ctx.banksClient,
+    ctx.launchpad_v7,
+    ctx.payer,
+  );
+  const launchAuthority = Keypair.generate();
+  const additionalTokensRecipient = Keypair.generate().publicKey;
+
+  await ctx.launchpad_v7
+    .initializeLaunchIx({
+      tokenName: "META",
+      tokenSymbol: "META",
+      tokenUri: "https://example.com",
+      minimumRaiseAmount: MINIMUM_RAISE,
+      secondsForLaunch: 60 * 60 * 24 * 4,
+      baseMint: mint,
+      quoteMint: MAINNET_USDC,
+      monthlySpendingLimitAmount: new BN(100 * 10 ** 6),
+      monthlySpendingLimitMembers: [ctx.payer.publicKey],
+      performancePackageGrantee: Keypair.generate().publicKey,
+      performancePackageTokenAmount: new BN(5_000_000 * 10 ** 6),
+      monthsUntilInsidersCanUnlock: 24,
+      teamAddress: PublicKey.default,
+      launchAuthority: launchAuthority.publicKey,
+      additionalTokensAmount: new BN(1_000 * 10 ** 6),
+      additionalTokensRecipient,
+      hasBidWall: false,
+    })
+    .rpc();
+
+  await ctx.launchpad_v7
+    .startLaunchIx({ launch, launchAuthority: launchAuthority.publicKey })
+    .signers([launchAuthority])
+    .rpc();
+
+  await ctx.launchpad_v7.fundIx({ launch, amount: fundAmount }).rpc();
+
+  await ctx.advanceBySeconds(60 * 60 * 24 * 5);
+
+  await ctx.launchpad_v7.closeLaunchIx({ launch }).rpc();
+
+  return { mint, launch, launchAuthority, additionalTokensRecipient };
+}
 
 export default function suite() {
   let launchpadClient: LaunchpadClient;
@@ -208,96 +250,35 @@ export default function suite() {
   });
 
   describe("on a launch that has not been resized", function () {
-    const raiseAmount = new BN(1_000 * 10 ** 6);
     let preUpgradeMint: PublicKey;
     let preUpgradeLaunch: PublicKey;
     let launchAuthority: Keypair;
     let additionalTokensRecipient: PublicKey;
 
     before(async function () {
-      const result = await initializeMintWithSeeds(
-        this.banksClient,
-        this.launchpad_v7,
-        this.payer,
-      );
+      const result = await fundAndCloseLaunch(this, MINIMUM_RAISE);
 
-      preUpgradeMint = result.tokenMint;
+      preUpgradeMint = result.mint;
       preUpgradeLaunch = result.launch;
-      launchAuthority = Keypair.generate();
-      additionalTokensRecipient = Keypair.generate().publicKey;
-
-      await launchpadClient
-        .initializeLaunchIx({
-          tokenName: "META",
-          tokenSymbol: "META",
-          tokenUri: "https://example.com",
-          minimumRaiseAmount: raiseAmount,
-          secondsForLaunch: 60 * 60 * 24 * 4,
-          baseMint: preUpgradeMint,
-          quoteMint: MAINNET_USDC,
-          monthlySpendingLimitAmount: new BN(100 * 10 ** 6),
-          monthlySpendingLimitMembers: [this.payer.publicKey],
-          performancePackageGrantee: Keypair.generate().publicKey,
-          performancePackageTokenAmount: new BN(5_000_000 * 10 ** 6),
-          monthsUntilInsidersCanUnlock: 24,
-          teamAddress: PublicKey.default,
-          launchAuthority: launchAuthority.publicKey,
-          additionalTokensAmount: new BN(1_000 * 10 ** 6),
-          additionalTokensRecipient,
-          hasBidWall: false,
-        })
-        .rpc();
-
-      await launchpadClient
-        .startLaunchIx({
-          launch: preUpgradeLaunch,
-          launchAuthority: launchAuthority.publicKey,
-        })
-        .signers([launchAuthority])
-        .rpc();
-
-      await launchpadClient
-        .fundIx({ launch: preUpgradeLaunch, amount: raiseAmount })
-        .rpc();
-
-      await this.advanceBySeconds(60 * 60 * 24 * 5);
-
-      await launchpadClient.closeLaunchIx({ launch: preUpgradeLaunch }).rpc();
+      launchAuthority = result.launchAuthority;
+      additionalTokensRecipient = result.additionalTokensRecipient;
 
       await launchpadClient
         .setFundingRecordApprovalIx({
           launch: preUpgradeLaunch,
           funder: this.payer.publicKey,
           launchAuthority: launchAuthority.publicKey,
-          approvedAmount: raiseAmount,
+          approvedAmount: MINIMUM_RAISE,
         })
         .signers([launchAuthority])
         .rpc();
 
-      const completeLaunchTx = await launchpadClient
-        .completeLaunchIx({
-          launch: preUpgradeLaunch,
-          baseMint: preUpgradeMint,
-          launchAuthority: launchAuthority.publicKey,
-        })
-        .signers([launchAuthority])
-        .transaction();
-
-      const completeLaunchLut = await createLookupTableForTransaction(
-        completeLaunchTx,
+      await completeLaunch(
         this,
+        preUpgradeLaunch,
+        preUpgradeMint,
+        launchAuthority,
       );
-      const [recentBlockhash] = await this.banksClient.getLatestBlockhash();
-      const completeLaunchMessage = new TransactionMessage({
-        payerKey: this.payer.publicKey,
-        recentBlockhash,
-        instructions: completeLaunchTx.instructions,
-      }).compileToV0Message([completeLaunchLut]);
-
-      const tx = new VersionedTransaction(completeLaunchMessage);
-      tx.sign([this.payer, launchAuthority]);
-
-      await this.banksClient.processTransaction(tx);
 
       await writePreUpgradeLaunch(this, preUpgradeLaunch);
     });
@@ -341,7 +322,7 @@ export default function suite() {
           launch: preUpgradeLaunch,
           funder: this.payer.publicKey,
           launchAuthority: launchAuthority.publicKey,
-          approvedAmount: raiseAmount,
+          approvedAmount: MINIMUM_RAISE,
         })
         .signers([launchAuthority])
         .rpc()
@@ -429,6 +410,139 @@ export default function suite() {
         })
         .rpc()
         .then(callbacks[0], callbacks[1]);
+    });
+  });
+
+  describe("on a launch resized after it completed", function () {
+    let completedMint: PublicKey;
+    let completedLaunch: PublicKey;
+    let additionalTokensRecipient: PublicKey;
+
+    before(async function () {
+      const result = await fundAndCloseLaunch(this, new BN(1_500 * 10 ** 6));
+
+      completedMint = result.mint;
+      completedLaunch = result.launch;
+      additionalTokensRecipient = result.additionalTokensRecipient;
+
+      await launchpadClient
+        .setFundingRecordApprovalIx({
+          launch: completedLaunch,
+          funder: this.payer.publicKey,
+          launchAuthority: result.launchAuthority.publicKey,
+          approvedAmount: MINIMUM_RAISE,
+        })
+        .signers([result.launchAuthority])
+        .rpc();
+
+      await completeLaunch(
+        this,
+        completedLaunch,
+        completedMint,
+        result.launchAuthority,
+      );
+
+      await writePreUpgradeLaunch(this, completedLaunch);
+
+      await launchpadClient.launchpad.methods
+        .resizeLaunch()
+        .accounts({ launch: completedLaunch, payer: this.payer.publicKey })
+        .rpc();
+    });
+
+    it("claims the funder's tokens", async function () {
+      await launchpadClient.claimIx(completedLaunch, completedMint).rpc();
+
+      const funderBalance = await this.getTokenBalance(
+        completedMint,
+        this.payer.publicKey,
+      );
+      assert.equal(funderBalance, 10_000_000n * 1_000_000n);
+    });
+
+    it("refunds the funder's unapproved USDC", async function () {
+      const usdcBefore = await this.getTokenBalance(
+        MAINNET_USDC,
+        this.payer.publicKey,
+      );
+
+      await launchpadClient.refundIx({ launch: completedLaunch }).rpc();
+
+      const usdcAfter = await this.getTokenBalance(
+        MAINNET_USDC,
+        this.payer.publicKey,
+      );
+      assert.equal(usdcAfter - usdcBefore, 500n * 1_000_000n);
+    });
+
+    it("claims the additional token allocation", async function () {
+      await launchpadClient
+        .claimAdditionalTokenAllocationIx({
+          launch: completedLaunch,
+          baseMint: completedMint,
+          additionalTokensRecipient,
+        })
+        .rpc();
+
+      const recipientBalance = await this.getTokenBalance(
+        completedMint,
+        additionalTokensRecipient,
+      );
+      assert.equal(recipientBalance, 1_000n * 1_000_000n);
+    });
+
+    it("initializes the performance package", async function () {
+      await launchpadClient
+        .initializePerformancePackageIx({
+          launch: completedLaunch,
+          baseMint: completedMint,
+        })
+        .rpc();
+
+      const performancePackageAddress =
+        launchpadClient.getLaunchPerformancePackageAddress({
+          launch: completedLaunch,
+        });
+      const performancePackage =
+        await this.priceBasedPerformancePackage.getPerformancePackage(
+          performancePackageAddress,
+        );
+      assert.equal(
+        performancePackage.totalTokenAmount.toString(),
+        new BN(5_000_000 * 10 ** 6).toString(),
+      );
+    });
+  });
+
+  describe("on a launch resized while refunding", function () {
+    let refundingLaunch: PublicKey;
+
+    before(async function () {
+      const result = await fundAndCloseLaunch(this, new BN(600 * 10 ** 6));
+
+      refundingLaunch = result.launch;
+
+      await writePreUpgradeLaunch(this, refundingLaunch);
+
+      await launchpadClient.launchpad.methods
+        .resizeLaunch()
+        .accounts({ launch: refundingLaunch, payer: this.payer.publicKey })
+        .rpc();
+    });
+
+    it("refunds the funder in full", async function () {
+      const usdcBefore = await this.getTokenBalance(
+        MAINNET_USDC,
+        this.payer.publicKey,
+      );
+
+      await launchpadClient.refundIx({ launch: refundingLaunch }).rpc();
+
+      const usdcAfter = await this.getTokenBalance(
+        MAINNET_USDC,
+        this.payer.publicKey,
+      );
+      assert.equal(usdcAfter - usdcBefore, 600n * 1_000_000n);
     });
   });
 }
