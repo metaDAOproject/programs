@@ -7,7 +7,7 @@ import {
   Transaction,
 } from "@solana/web3.js";
 import { createHash } from "crypto";
-import { METADAO_MULTISIG } from "../utils/adminApproval.js";
+import { PROGRAM_AUTHORITY_MULTISIGS } from "../utils/adminApproval.js";
 import {
   IDL_ACCOUNT_HEADER_LEN,
   decodeIdlAccount,
@@ -19,17 +19,19 @@ import {
 import { sendAndConfirm } from "../utils/transactions.js";
 
 // Copies a program's live on-chain IDL, byte for byte, into a new IDL buffer
-// owned by the ops multisig vault. proposeIdlAccountResize.ts then copies the
-// buffer back into a larger IDL account.
+// owned by the vault of the devnet multisig or the mainnet ops multisig.
+// proposeIdlAccountResize.ts then copies the buffer back into a larger IDL account.
 
-const [programArg] = process.argv.slice(2);
-if (!programArg) {
-  console.error("Usage: anchor run v06-stage-idl-buffer -- <program id>");
+const [networkArg, programArg] = process.argv.slice(2);
+if ((networkArg !== "devnet" && networkArg !== "mainnet") || !programArg) {
+  console.error(
+    "Usage: anchor run v06-stage-idl-buffer -- <devnet|mainnet> <program id>",
+  );
   process.exit(1);
 }
 
 const PROGRAM_ID = new PublicKey(programArg);
-const MULTISIG = METADAO_MULTISIG;
+const MULTISIG = PROGRAM_AUTHORITY_MULTISIGS[networkArg];
 
 // Bytes per write transaction, the chunk size `anchor idl write-buffer` uses.
 const WRITE_CHUNK_SIZE = 600;
@@ -132,7 +134,7 @@ async function main() {
     `Buffer verified: ${staged.payload.length} bytes, same as the live IDL, authority ${vault.toBase58()}`,
   );
   console.log(
-    `Propose with: anchor run v06-propose-idl-account-resize --provider.cluster <rpc> --provider.wallet <member keypair> -- ${PROGRAM_ID.toBase58()} ${buffer.publicKey.toBase58()}`,
+    `Propose with: anchor run v06-propose-idl-account-resize --provider.cluster <rpc> --provider.wallet <member keypair> -- ${networkArg} ${PROGRAM_ID.toBase58()} ${buffer.publicKey.toBase58()}`,
   );
 }
 

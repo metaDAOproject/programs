@@ -10,7 +10,7 @@ import {
   VersionedTransaction,
 } from "@solana/web3.js";
 import { createHash } from "crypto";
-import { METADAO_MULTISIG } from "../utils/adminApproval.js";
+import { PROGRAM_AUTHORITY_MULTISIGS } from "../utils/adminApproval.js";
 import {
   decodeIdlAccount,
   getIdlAddress,
@@ -23,19 +23,23 @@ import { compareVaultTransactionInstructions } from "../utils/squads.js";
 import { sendWithRetries } from "../utils/transactions.js";
 import type { ProbeResult } from "../utils/transactions.js";
 
-// Proposes an ops multisig batch that makes a program's IDL account larger without changing the IDL it holds.
+// Proposes a batch in the devnet multisig or the mainnet ops multisig that makes a program's IDL account larger without changing the IDL it holds.
 // Stage the buffer with stageIdlBuffer.ts first. The payer must be a multisig member allowed to propose.
 
-const [programArg, bufferArg] = process.argv.slice(2);
-if (!programArg || !bufferArg) {
+const [networkArg, programArg, bufferArg] = process.argv.slice(2);
+if (
+  (networkArg !== "devnet" && networkArg !== "mainnet") ||
+  !programArg ||
+  !bufferArg
+) {
   console.error(
-    "Usage: anchor run v06-propose-idl-account-resize -- <program id> <buffer printed by v06-stage-idl-buffer>",
+    "Usage: anchor run v06-propose-idl-account-resize -- <devnet|mainnet> <program id> <buffer printed by v06-stage-idl-buffer>",
   );
   process.exit(1);
 }
 
 const PROGRAM_ID = new PublicKey(programArg);
-const MULTISIG = METADAO_MULTISIG;
+const MULTISIG = PROGRAM_AUTHORITY_MULTISIGS[networkArg];
 
 // Bytes to add to the IDL account.
 const IDL_ACCOUNT_GROWTH = 10_000;

@@ -5,7 +5,17 @@ use crate::events::{CommonFields, LaunchExtendedEvent};
 use crate::state::{Launch, LaunchState};
 
 #[cfg(feature = "production")]
-use crate::metadao_multisig_vault;
+mod admin {
+    use anchor_lang::solana_program::pubkey::declare_id;
+
+    // MetaDAO ops multisig vault
+    #[cfg(not(feature = "devnet"))]
+    declare_id!("6awyHMshBGVjJ3ozdSJdyyDE1CTAXUwrpNMaRGMsb4sf");
+
+    // Devnet ops multisig vault
+    #[cfg(feature = "devnet")]
+    declare_id!("49jW7UkPtmNGee9Ck8jUvP5z7ugYBeRbz9L3GV6YTNXG");
+}
 
 #[derive(AnchorSerialize, AnchorDeserialize, Clone)]
 pub struct ExtendLaunchArgs {
@@ -26,7 +36,7 @@ impl ExtendLaunch<'_> {
         Launch::assert_migrated(&self.launch.to_account_info())?;
 
         #[cfg(feature = "production")]
-        require_keys_eq!(self.admin.key(), metadao_multisig_vault::ID);
+        require_keys_eq!(self.admin.key(), admin::ID);
 
         require!(
             self.launch.state == LaunchState::Live,
