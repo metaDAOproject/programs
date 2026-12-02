@@ -784,172 +784,75 @@ export default function suite() {
     );
   });
 
-  describe("Meteora liquidity amount", function () {
-    const fundAmount = new BN(2000_000000); // 2000 USDC
-    const additionalTokensAmount = new BN(1_000 * 10 ** 6);
+  it("puts 3,000,000 tokens into the Meteora pool and the position NFT into the DAO vault", async function () {
+    const result = await initializeMintWithSeeds(
+      this.banksClient,
+      this.launchpad_v7,
+      this.payer,
+    );
 
-    // Replaces the launch from beforeEach with one that has a bid wall and the given whole-token Meteora amount, and takes it up to completion.
-    const closeLaunchWithMeteoraTokens = async (
-      ctx: Mocha.Context,
-      meteoraTokens: number,
-    ) => {
-      const result = await initializeMintWithSeeds(
-        ctx.banksClient,
-        ctx.launchpad_v7,
-        ctx.payer,
-      );
+    META = result.tokenMint;
+    launch = result.launch;
+    launchSigner = result.launchSigner;
 
-      META = result.tokenMint;
-      launch = result.launch;
-      launchSigner = result.launchSigner;
-
-      await launchpadClient
-        .initializeLaunchIx({
-          tokenName: "META",
-          tokenSymbol: "META",
-          tokenUri: "https://example.com",
-          minimumRaiseAmount: minRaise,
-          secondsForLaunch: secondsForLaunch,
-          baseMint: META,
-          quoteMint: MAINNET_USDC,
-          monthlySpendingLimitAmount: monthlySpend,
-          monthlySpendingLimitMembers: [ctx.payer.publicKey],
-          performancePackageGrantee: recipientAddress,
-          performancePackageTokenAmount: premineAmount,
-          monthsUntilInsidersCanUnlock: 18,
-          teamAddress: PublicKey.default,
-          launchAuthority: launchAuthority.publicKey,
-          additionalTokensAmount,
-          additionalTokensRecipient: Keypair.generate().publicKey,
-          hasBidWall: true,
-          dammV2LiquidityTokenAmount: new BN(meteoraTokens).mul(
-            new BN(10 ** 6),
-          ),
-        })
-        .rpc();
-
-      await launchpadClient
-        .startLaunchIx({ launch, launchAuthority: launchAuthority.publicKey })
-        .signers([launchAuthority])
-        .rpc();
-
-      await launchpadClient.fundIx({ launch, amount: fundAmount }).rpc();
-
-      await ctx.advanceBySeconds(60 * 60 * 24 * 11);
-      await launchpadClient.closeLaunchIx({ launch }).rpc();
-
-      await launchpadClient
-        .setFundingRecordApprovalIx({
-          approvedAmount: fundAmount,
-          launch,
-          funder: ctx.payer.publicKey,
-          launchAuthority: launchAuthority.publicKey,
-        })
-        .signers([launchAuthority])
-        .rpc();
-    };
-
-    it("creates no Meteora pool when the amount is 0", async function () {
-      await closeLaunchWithMeteoraTokens(this, 0);
-      const launchSignerLamportsBefore =
-        await this.banksClient.getBalance(launchSigner);
-
-      await completeLaunch(this, launch, META, launchAuthority);
-
-      const { pool } = getMeteoraPoolAddrs(META);
-      const poolAccount = await this.banksClient.getAccount(pool);
-      const launchSignerLamportsAfter =
-        await this.banksClient.getBalance(launchSigner);
-      const launchAccount = await launchpadClient.getLaunch(launch);
-      const vaultBalance = await this.getTokenBalance(META, launchSigner);
-      const futarchyPoolBaseBalance = await this.getTokenBalance(
-        META,
-        launchAccount.dao,
-      );
-      const futarchyPoolQuoteBalance = await this.getTokenBalance(
-        MAINNET_USDC,
-        launchAccount.dao,
-      );
-      const treasuryUSDCBalance = await this.getTokenBalance(
-        MAINNET_USDC,
-        launchAccount.daoVault,
-      );
-      const bidWallAddr = launchpadClient.bidWall.getBidWallAddress({
+    await launchpadClient
+      .initializeLaunchIx({
+        tokenName: "META",
+        tokenSymbol: "META",
+        tokenUri: "https://example.com",
+        minimumRaiseAmount: minRaise,
+        secondsForLaunch: secondsForLaunch,
         baseMint: META,
-        creator: launchSigner,
-        nonce: new BN(0),
-      });
-      const bidWallQuoteBalance = await this.getTokenBalance(
-        MAINNET_USDC,
-        bidWallAddr,
-      );
-      // 10,000,000 tokens for buyers, plus the performance package and the additional tokens.
-      const expectedVaultBalance = new BN(10_000_000 * 10 ** 6)
-        .add(premineAmount)
-        .add(additionalTokensAmount);
+        quoteMint: MAINNET_USDC,
+        monthlySpendingLimitAmount: monthlySpend,
+        monthlySpendingLimitMembers: [this.payer.publicKey],
+        performancePackageGrantee: recipientAddress,
+        performancePackageTokenAmount: premineAmount,
+        monthsUntilInsidersCanUnlock: 18,
+        teamAddress: PublicKey.default,
+        launchAuthority: launchAuthority.publicKey,
+        hasBidWall: false,
+        dammV2LiquidityTokenAmount: new BN(3_000_000 * 10 ** 6),
+      })
+      .rpc();
 
-      assert.exists(launchAccount.state.complete);
-      assert.isNull(poolAccount);
-      // The launch signer is only sent SOL to pay for the Meteora pool.
-      assert.equal(
-        launchSignerLamportsAfter.toString(),
-        launchSignerLamportsBefore.toString(),
-      );
-      assert.equal(vaultBalance.toString(), expectedVaultBalance.toString());
-      assert.equal(
-        futarchyPoolBaseBalance.toString(),
-        new BN(2_000_000 * 10 ** 6).toString(),
-      );
-      // The Futarchy pool gets 20% of the 2000 USDC, the treasury the minimum raise and the bid wall the rest.
-      assert.equal(
-        futarchyPoolQuoteBalance.toString(),
-        new BN(400_000000).toString(),
-      );
-      assert.equal(
-        treasuryUSDCBalance.toString(),
-        new BN(1000_000000).toString(),
-      );
-      assert.equal(
-        bidWallQuoteBalance.toString(),
-        new BN(600_000000).toString(),
-      );
-    });
+    await launchpadClient
+      .startLaunchIx({ launch, launchAuthority: launchAuthority.publicKey })
+      .signers([launchAuthority])
+      .rpc();
 
-    it("puts 5,000,000 tokens into the Meteora pool and the position NFT into the DAO vault", async function () {
-      await closeLaunchWithMeteoraTokens(this, 5_000_000);
+    await launchpadClient.fundIx({ launch, amount: minRaise }).rpc();
 
-      await completeLaunch(this, launch, META, launchAuthority);
+    await this.advanceBySeconds(60 * 60 * 24 * 11);
+    await launchpadClient.closeLaunchIx({ launch }).rpc();
 
-      const { tokenAVault, positionNftAccount } = getMeteoraPoolAddrs(META);
-      const launchAccount = await launchpadClient.getLaunch(launch);
-      const poolTokenVault = await getAccount(this.banksClient, tokenAVault);
-      const positionNft = await getAccount(
-        this.banksClient,
-        positionNftAccount,
-        undefined,
-        TOKEN_2022_PROGRAM_ID,
-      );
+    await launchpadClient
+      .setFundingRecordApprovalIx({
+        approvedAmount: minRaise,
+        launch,
+        funder: this.payer.publicKey,
+        launchAuthority: launchAuthority.publicKey,
+      })
+      .signers([launchAuthority])
+      .rpc();
 
-      assert.exists(launchAccount.state.complete);
-      // The pool rounds its deposit, so it takes up to one token less than the amount.
-      assert.isAtMost(Number(poolTokenVault.amount), 5_000_000 * 10 ** 6);
-      assert.isAbove(Number(poolTokenVault.amount), 4_999_999 * 10 ** 6);
-      assert.equal(positionNft.amount.toString(), "1");
-      assert.isTrue(positionNft.owner.equals(launchAccount.daoVault));
-    });
+    await completeLaunch(this, launch, META, launchAuthority);
 
-    it("completes with 4,295,048,016 tokens - the most initialize_launch accepts", async function () {
-      await closeLaunchWithMeteoraTokens(this, 4_295_048_016);
+    const { tokenAVault, positionNftAccount } = getMeteoraPoolAddrs(META);
+    const launchAccount = await launchpadClient.getLaunch(launch);
+    const poolTokenVault = await getAccount(this.banksClient, tokenAVault);
+    const positionNft = await getAccount(
+      this.banksClient,
+      positionNftAccount,
+      undefined,
+      TOKEN_2022_PROGRAM_ID,
+    );
 
-      await completeLaunch(this, launch, META, launchAuthority);
-
-      const { tokenAVault } = getMeteoraPoolAddrs(META);
-      const launchAccount = await launchpadClient.getLaunch(launch);
-      const poolTokenVault = await getAccount(this.banksClient, tokenAVault);
-
-      assert.exists(launchAccount.state.complete);
-      assert.isAtMost(Number(poolTokenVault.amount), 4_295_048_016 * 10 ** 6);
-      assert.isAbove(Number(poolTokenVault.amount), 4_295_048_015 * 10 ** 6);
-    });
+    assert.exists(launchAccount.state.complete);
+    // The pool rounds its deposit, so it takes up to one token less than the amount.
+    assert.isAtMost(Number(poolTokenVault.amount), 3_000_000 * 10 ** 6);
+    assert.isAbove(Number(poolTokenVault.amount), 2_999_999 * 10 ** 6);
+    assert.equal(positionNft.amount.toString(), "1");
+    assert.isTrue(positionNft.owner.equals(launchAccount.daoVault));
   });
 }

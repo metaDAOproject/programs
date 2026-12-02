@@ -33,8 +33,10 @@ pub const PRICE_SCALE: u128 = 1_000_000_000_000;
 pub const TOKENS_TO_PARTICIPANTS: u64 = 10_000_000 * TOKEN_SCALE;
 /// 20% to liquidity
 pub const TOKENS_TO_FUTARCHY_LIQUIDITY: u64 = 2_000_000 * TOKEN_SCALE;
-/// Meteora tokens for launches created before the amount was configurable.
-pub const TOKENS_TO_DAMM_V2_LIQUIDITY: u64 = 900_000 * TOKEN_SCALE;
+/// The standard Meteora amount, which resize_launch also writes for launches created before there was a choice.
+pub const TOKENS_TO_DAMM_V2_LIQUIDITY_DEFAULT: u64 = 900_000 * TOKEN_SCALE;
+/// The larger Meteora amount a launch can choose instead.
+pub const TOKENS_TO_DAMM_V2_LIQUIDITY_LARGE: u64 = 3_000_000 * TOKEN_SCALE;
 /// 15% of the floating supply to stake
 pub const PROPOSAL_MIN_STAKE_TOKENS: u64 = 1_500_000 * TOKEN_SCALE;
 

@@ -1,7 +1,7 @@
 use anchor_lang::{prelude::*, system_program, Discriminator};
 
 use crate::state::{Launch, OldLaunch};
-use crate::{ID, TOKENS_TO_DAMM_V2_LIQUIDITY};
+use crate::{ID, TOKENS_TO_DAMM_V2_LIQUIDITY_DEFAULT};
 
 #[derive(Accounts)]
 pub struct ResizeLaunch<'info> {
@@ -68,7 +68,7 @@ impl ResizeLaunch<'_> {
             is_performance_package_initialized: old_data.is_performance_package_initialized,
             accumulator_activation_delay_seconds: old_data.accumulator_activation_delay_seconds,
             has_bid_wall: old_data.has_bid_wall,
-            damm_v2_liquidity_token_amount: TOKENS_TO_DAMM_V2_LIQUIDITY,
+            damm_v2_liquidity_token_amount: TOKENS_TO_DAMM_V2_LIQUIDITY_DEFAULT,
         };
 
         launch.resize(AFTER_REALLOC_SIZE)?;

@@ -5,12 +5,14 @@ use anchor_spl::token::{self, Mint, MintTo, Token, TokenAccount};
 use crate::error::LaunchpadError;
 use crate::events::{CommonFields, LaunchInitializedEvent};
 use crate::state::{Launch, LaunchState};
-use crate::{usdc_mint, TOKENS_TO_FUTARCHY_LIQUIDITY, TOKENS_TO_PARTICIPANTS, TOKEN_SCALE};
+use crate::{
+    usdc_mint, TOKENS_TO_DAMM_V2_LIQUIDITY_DEFAULT, TOKENS_TO_DAMM_V2_LIQUIDITY_LARGE,
+    TOKENS_TO_FUTARCHY_LIQUIDITY, TOKENS_TO_PARTICIPANTS,
+};
 use anchor_spl::metadata::{
     create_metadata_accounts_v3, mpl_token_metadata::types::DataV2,
     mpl_token_metadata::ID as MPL_TOKEN_METADATA_PROGRAM_ID, CreateMetadataAccountsV3, Metadata,
 };
-use damm_v2_cpi::constants::MAX_SQRT_PRICE;
 
 // TODO: put spending limit stuff into `Option<SpendingLimitConfig>` and
 // performance package stuff into `Option<PerformancePackageConfig>`
@@ -202,16 +204,9 @@ impl InitializeLaunch<'_> {
             );
         }
 
-        require_eq!(
-            args.damm_v2_liquidity_token_amount % TOKEN_SCALE,
-            0,
-            LaunchpadError::InvalidDammV2LiquidityTokenAmount
-        );
-
-        // The pool maths multiplies whole tokens by MAX_SQRT_PRICE in a u128.
-        require_gte!(
-            u128::MAX / MAX_SQRT_PRICE,
-            (args.damm_v2_liquidity_token_amount / TOKEN_SCALE) as u128,
+        require!(
+            args.damm_v2_liquidity_token_amount == TOKENS_TO_DAMM_V2_LIQUIDITY_DEFAULT
+                || args.damm_v2_liquidity_token_amount == TOKENS_TO_DAMM_V2_LIQUIDITY_LARGE,
             LaunchpadError::InvalidDammV2LiquidityTokenAmount
         );
 

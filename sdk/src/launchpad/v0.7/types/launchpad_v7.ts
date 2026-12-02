@@ -2749,7 +2749,7 @@ export type LaunchpadV7 = {
     {
       code: 6032;
       name: "invalidDammV2LiquidityTokenAmount";
-      msg: "Meteora liquidity must be a whole number of tokens, at most 4,295,048,016";
+      msg: "Meteora liquidity must be 900,000 or 3,000,000 tokens";
     },
     {
       code: 6033;
@@ -3169,9 +3169,7 @@ export type LaunchpadV7 = {
           },
           {
             name: "dammV2LiquidityTokenAmount";
-            docs: [
-              "Tokens put one-sided into the Meteora pool at completion. 0 means no pool.",
-            ];
+            docs: ["Tokens put one-sided into the Meteora pool at completion."];
             type: "u64";
           },
         ];

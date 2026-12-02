@@ -327,7 +327,6 @@ export default function suite() {
   });
 
   describe("Meteora liquidity amount", function () {
-    const tokenScale = new BN(10 ** 6);
     const performancePackageTokenAmount = new BN(1_000_000 * 10 ** 6);
     const additionalTokensAmount = new BN(100_000 * 10 ** 6);
 
@@ -356,10 +355,10 @@ export default function suite() {
         ...meteoraArgs,
       });
 
-    it("stores 5,000,000 tokens and mints them to the launch vault", async function () {
-      const dammV2LiquidityTokenAmount = new BN(5_000_000 * 10 ** 6);
-      // 10,000,000 for buyers, 2,000,000 for the Futarchy pool and 5,000,000 for Meteora.
-      const expectedVaultBalance = new BN(17_000_000 * 10 ** 6)
+    it("stores 3,000,000 tokens and mints them to the launch vault", async function () {
+      const dammV2LiquidityTokenAmount = new BN(3_000_000 * 10 ** 6);
+      // 10,000,000 for buyers, 2,000,000 for the Futarchy pool and 3,000,000 for Meteora.
+      const expectedVaultBalance = new BN(15_000_000 * 10 ** 6)
         .add(performancePackageTokenAmount)
         .add(additionalTokensAmount);
 
@@ -374,23 +373,6 @@ export default function suite() {
         storedLaunch.dammV2LiquidityTokenAmount.toString(),
         dammV2LiquidityTokenAmount.toString(),
       );
-      assert.equal(vaultBalance.toString(), expectedVaultBalance.toString());
-    });
-
-    it("stores 0 and mints no Meteora tokens", async function () {
-      // 10,000,000 for buyers and 2,000,000 for the Futarchy pool.
-      const expectedVaultBalance = new BN(12_000_000 * 10 ** 6)
-        .add(performancePackageTokenAmount)
-        .add(additionalTokensAmount);
-
-      await initializeLaunch(this.payer.publicKey, {
-        dammV2LiquidityTokenAmount: new BN(0),
-      }).rpc();
-
-      const storedLaunch = await launchpadClient.getLaunch(launch);
-      const vaultBalance = await this.getTokenBalance(META, launchSigner);
-
-      assert.equal(storedLaunch.dammV2LiquidityTokenAmount.toString(), "0");
       assert.equal(vaultBalance.toString(), expectedVaultBalance.toString());
     });
 
@@ -405,45 +387,30 @@ export default function suite() {
       );
     });
 
-    it("rejects an amount that is not a whole number of tokens", async function () {
+    it("rejects 0 tokens", async function () {
       const callbacks = expectError(
         "InvalidDammV2LiquidityTokenAmount",
-        "initialized a launch with 1.5 Meteora tokens",
+        "initialized a launch with 0 Meteora tokens",
       );
 
       await initializeLaunch(this.payer.publicKey, {
-        dammV2LiquidityTokenAmount: new BN(1_500_000),
+        dammV2LiquidityTokenAmount: new BN(0),
       })
         .rpc()
         .then(callbacks[0], callbacks[1]);
     });
 
-    it("rejects 4,295,048,017 tokens - larger than u128::MAX / MAX_SQRT_PRICE", async function () {
+    it("rejects 1,000,000 tokens - neither 900,000 nor 3,000,000", async function () {
       const callbacks = expectError(
         "InvalidDammV2LiquidityTokenAmount",
-        "initialized a launch with 4,295,048,017 Meteora tokens",
+        "initialized a launch with 1,000,000 Meteora tokens",
       );
 
       await initializeLaunch(this.payer.publicKey, {
-        dammV2LiquidityTokenAmount: new BN(4_295_048_017).mul(tokenScale),
+        dammV2LiquidityTokenAmount: new BN(1_000_000 * 10 ** 6),
       })
         .rpc()
         .then(callbacks[0], callbacks[1]);
-    });
-
-    it("accepts 4,295,048,016 tokens - smaller than u128::MAX / MAX_SQRT_PRICE", async function () {
-      const dammV2LiquidityTokenAmount = new BN(4_295_048_016).mul(tokenScale);
-
-      await initializeLaunch(this.payer.publicKey, {
-        dammV2LiquidityTokenAmount,
-      }).rpc();
-
-      const storedLaunch = await launchpadClient.getLaunch(launch);
-
-      assert.equal(
-        storedLaunch.dammV2LiquidityTokenAmount.toString(),
-        dammV2LiquidityTokenAmount.toString(),
-      );
     });
   });
 }

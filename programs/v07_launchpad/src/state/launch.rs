@@ -93,7 +93,7 @@ pub struct Launch {
     pub accumulator_activation_delay_seconds: u32,
     /// Whether the launch has a bid wall.
     pub has_bid_wall: bool,
-    /// Tokens put one-sided into the Meteora pool at completion. 0 means no pool.
+    /// Tokens put one-sided into the Meteora pool at completion.
     pub damm_v2_liquidity_token_amount: u64,
 }
 

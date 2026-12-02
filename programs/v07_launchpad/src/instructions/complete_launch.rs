@@ -345,17 +345,13 @@ impl CompleteLaunch<'_> {
             launch_signer,
         )?;
 
-        // A launch with no Meteora tokens gets no Meteora pool.
-        let tokens_to_damm_v2 = ctx.accounts.launch.damm_v2_liquidity_token_amount;
-        if tokens_to_damm_v2 > 0 {
-            ctx.accounts.provide_single_sided_meteora_liquidity(
-                launch_total_approved_amount,
-                tokens_to_damm_v2,
-                ctx.bumps.meteora_accounts.position_nft_mint,
-                ctx.bumps.meteora_accounts.pool_creator_authority,
-                launch_signer_seeds,
-            )?;
-        }
+        ctx.accounts.provide_single_sided_meteora_liquidity(
+            launch_total_approved_amount,
+            ctx.accounts.launch.damm_v2_liquidity_token_amount,
+            ctx.bumps.meteora_accounts.position_nft_mint,
+            ctx.bumps.meteora_accounts.pool_creator_authority,
+            launch_signer_seeds,
+        )?;
 
         ctx.accounts
             .send_usdc_to_dao(usdc_to_dao_treasury, launch_signer)?;
@@ -391,10 +387,7 @@ impl CompleteLaunch<'_> {
 
         let refundable_usdc = launch.total_committed_amount - launch_total_approved_amount;
 
-        // The position NFT only exists when the Meteora pool was created.
-        if tokens_to_damm_v2 > 0 {
-            ctx.accounts.verify_position_nft()?;
-        }
+        ctx.accounts.verify_position_nft()?;
         ctx.accounts.verify_vaults(refundable_usdc)?;
 
         Ok(())

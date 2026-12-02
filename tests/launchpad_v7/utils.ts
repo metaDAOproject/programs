@@ -121,9 +121,8 @@ export async function completeLaunch(
   await ctx.banksClient.processTransaction(tx);
 }
 
-// The Meteora pool complete_launch creates for a launch, the pool's vault for the launch token and the token account that holds the position NFT.
+// The launch-token vault of the Meteora pool complete_launch creates, and the token account that holds the position NFT.
 export function getMeteoraPoolAddrs(baseMint: PublicKey): {
-  pool: PublicKey;
   tokenAVault: PublicKey;
   positionNftAccount: PublicKey;
 } {
@@ -153,5 +152,5 @@ export function getMeteoraPoolAddrs(baseMint: PublicKey): {
     DAMM_V2_PROGRAM_ID,
   );
 
-  return { pool, tokenAVault, positionNftAccount };
+  return { tokenAVault, positionNftAccount };
 }
