@@ -41,6 +41,8 @@ pub struct Refund<'info> {
 
 impl Refund<'_> {
     pub fn validate(&self) -> Result<()> {
+        Launch::assert_migrated(&self.launch.to_account_info())?;
+
         require!(
             self.launch.state == LaunchState::Refunding
                 || self.launch.state == LaunchState::Complete,

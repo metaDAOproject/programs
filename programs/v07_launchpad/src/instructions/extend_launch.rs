@@ -33,6 +33,8 @@ pub struct ExtendLaunch<'info> {
 
 impl ExtendLaunch<'_> {
     pub fn validate(&self, args: &ExtendLaunchArgs) -> Result<()> {
+        Launch::assert_migrated(&self.launch.to_account_info())?;
+
         #[cfg(feature = "production")]
         require_keys_eq!(self.admin.key(), admin::ID);
 

@@ -13,7 +13,7 @@ import {
   getMetadataAddr,
   LaunchpadClient,
 } from "@metadaoproject/programs";
-import { BN } from "bn.js";
+import BN from "bn.js";
 import { getAssociatedTokenAddressSync } from "@solana/spl-token";
 import * as token from "@solana/spl-token";
 import {
@@ -21,6 +21,7 @@ import {
   MPL_TOKEN_METADATA_PROGRAM_ID,
 } from "@metadaoproject/programs";
 import { initializeMintWithSeeds } from "../utils.js";
+import { expectError } from "../../utils.js";
 
 export default function suite() {
   let futarchyClient: FutarchyClient;
@@ -323,5 +324,93 @@ export default function suite() {
     } catch (e) {
       assert.include(e.message, "ConstraintSeeds");
     }
+  });
+
+  describe("Meteora liquidity amount", function () {
+    const performancePackageTokenAmount = new BN(1_000_000 * 10 ** 6);
+    const additionalTokensAmount = new BN(100_000 * 10 ** 6);
+
+    const initializeLaunch = (
+      payer: PublicKey,
+      meteoraArgs: { dammV2LiquidityTokenAmount?: BN },
+    ) =>
+      launchpadClient.initializeLaunchIx({
+        tokenName: "META",
+        tokenSymbol: "META",
+        tokenUri: "https://example.com",
+        minimumRaiseAmount: new BN(1_000 * 10 ** 6),
+        secondsForLaunch: 60 * 60 * 24 * 7,
+        baseMint: META,
+        quoteMint: MAINNET_USDC,
+        monthlySpendingLimitAmount: new BN(100 * 10 ** 6),
+        monthlySpendingLimitMembers: [payer],
+        performancePackageGrantee: Keypair.generate().publicKey,
+        performancePackageTokenAmount,
+        monthsUntilInsidersCanUnlock: 18,
+        teamAddress: PublicKey.default,
+        launchAuthority: launchAuthority.publicKey,
+        additionalTokensAmount,
+        additionalTokensRecipient: Keypair.generate().publicKey,
+        hasBidWall: false,
+        ...meteoraArgs,
+      });
+
+    it("stores 3,000,000 tokens and mints them to the launch vault", async function () {
+      const dammV2LiquidityTokenAmount = new BN(3_000_000 * 10 ** 6);
+      // 10,000,000 for buyers, 2,000,000 for the Futarchy pool and 3,000,000 for Meteora.
+      const expectedVaultBalance = new BN(15_000_000 * 10 ** 6)
+        .add(performancePackageTokenAmount)
+        .add(additionalTokensAmount);
+
+      await initializeLaunch(this.payer.publicKey, {
+        dammV2LiquidityTokenAmount,
+      }).rpc();
+
+      const storedLaunch = await launchpadClient.getLaunch(launch);
+      const vaultBalance = await this.getTokenBalance(META, launchSigner);
+
+      assert.equal(
+        storedLaunch.dammV2LiquidityTokenAmount.toString(),
+        dammV2LiquidityTokenAmount.toString(),
+      );
+      assert.equal(vaultBalance.toString(), expectedVaultBalance.toString());
+    });
+
+    it("stores 900,000 tokens when the amount is left to the SDK default", async function () {
+      await initializeLaunch(this.payer.publicKey, {}).rpc();
+
+      const storedLaunch = await launchpadClient.getLaunch(launch);
+
+      assert.equal(
+        storedLaunch.dammV2LiquidityTokenAmount.toString(),
+        (900_000 * 10 ** 6).toString(),
+      );
+    });
+
+    it("rejects 0 tokens", async function () {
+      const callbacks = expectError(
+        "InvalidDammV2LiquidityTokenAmount",
+        "initialized a launch with 0 Meteora tokens",
+      );
+
+      await initializeLaunch(this.payer.publicKey, {
+        dammV2LiquidityTokenAmount: new BN(0),
+      })
+        .rpc()
+        .then(callbacks[0], callbacks[1]);
+    });
+
+    it("rejects 1,000,000 tokens - neither 900,000 nor 3,000,000", async function () {
+      const callbacks = expectError(
+        "InvalidDammV2LiquidityTokenAmount",
+        "initialized a launch with 1,000,000 Meteora tokens",
+      );
+
+      await initializeLaunch(this.payer.publicKey, {
+        dammV2LiquidityTokenAmount: new BN(1_000_000 * 10 ** 6),
+      })
+        .rpc()
+        .then(callbacks[0], callbacks[1]);
+    });
   });
 }

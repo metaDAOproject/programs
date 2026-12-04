@@ -8,7 +8,7 @@ export type LaunchpadV7 = {
   address: "moontUzsdepotRGe5xsfip7vLPTJnVuafqdUWexVnPM";
   metadata: {
     name: "launchpadV7";
-    version: "0.7.0";
+    version: "0.7.1";
     spec: "0.1.0";
     description: "Created with Anchor";
   };
@@ -2746,6 +2746,16 @@ export type LaunchpadV7 = {
       name: "extendDurationExceedsMax";
       msg: "The extend duration would exceed the maximum allowed launch duration";
     },
+    {
+      code: 6032;
+      name: "invalidDammV2LiquidityTokenAmount";
+      msg: "Meteora liquidity must be 900,000 or 3,000,000 tokens";
+    },
+    {
+      code: 6033;
+      name: "accountNotMigrated";
+      msg: "Launch account must be resized with resize_launch first";
+    },
   ];
   types: [
     {
@@ -2936,6 +2946,10 @@ export type LaunchpadV7 = {
           {
             name: "hasBidWall";
             type: "bool";
+          },
+          {
+            name: "dammV2LiquidityTokenAmount";
+            type: "u64";
           },
         ];
       };
@@ -3152,6 +3166,11 @@ export type LaunchpadV7 = {
             name: "hasBidWall";
             docs: ["Whether the launch has a bid wall."];
             type: "bool";
+          },
+          {
+            name: "dammV2LiquidityTokenAmount";
+            docs: ["Tokens put one-sided into the Meteora pool at completion."];
+            type: "u64";
           },
         ];
       };
@@ -3470,6 +3489,10 @@ export type LaunchpadV7 = {
           {
             name: "hasBidWall";
             type: "bool";
+          },
+          {
+            name: "dammV2LiquidityTokenAmount";
+            type: "u64";
           },
         ];
       };

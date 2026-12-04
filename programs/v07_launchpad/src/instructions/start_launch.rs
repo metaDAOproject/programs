@@ -17,6 +17,8 @@ pub struct StartLaunch<'info> {
 
 impl StartLaunch<'_> {
     pub fn validate(&self) -> Result<()> {
+        Launch::assert_migrated(&self.launch.to_account_info())?;
+
         require!(
             self.launch.state == LaunchState::Initialized,
             LaunchpadError::LaunchNotInitialized

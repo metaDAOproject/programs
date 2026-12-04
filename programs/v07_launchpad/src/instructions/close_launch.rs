@@ -12,6 +12,8 @@ pub struct CloseLaunch<'info> {
 
 impl CloseLaunch<'_> {
     pub fn validate(&self) -> Result<()> {
+        Launch::assert_migrated(&self.launch.to_account_info())?;
+
         require_eq!(
             self.launch.state,
             LaunchState::Live,

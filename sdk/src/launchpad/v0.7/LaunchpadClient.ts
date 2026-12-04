@@ -145,6 +145,7 @@ export class LaunchpadClient {
     additionalTokensAmount,
     accumulatorActivationDelaySeconds = 0,
     hasBidWall = false,
+    dammV2LiquidityTokenAmount = new BN(900_000 * 10 ** 6), // 900,000 tokens
   }: {
     tokenName: string;
     tokenSymbol: string;
@@ -165,6 +166,7 @@ export class LaunchpadClient {
     additionalTokensAmount?: BN;
     accumulatorActivationDelaySeconds?: number;
     hasBidWall: boolean;
+    dammV2LiquidityTokenAmount?: BN;
   }) {
     const [launch] = getLaunchAddr(this.launchpad.programId, baseMint);
     const [launchSigner] = getLaunchSignerAddr(
@@ -200,6 +202,7 @@ export class LaunchpadClient {
         additionalTokensAmount: additionalTokensAmount ?? new BN(0),
         accumulatorActivationDelaySeconds,
         hasBidWall,
+        dammV2LiquidityTokenAmount,
       })
       .accountsPartial({
         launch,

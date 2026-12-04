@@ -18,7 +18,7 @@ security_txt! {
     project_url: "https://metadao.fi",
     contacts: "telegram:metaproph3t,telegram:kollan_house",
     source_code: "https://github.com/metaDAOproject/programs",
-    source_release: "v0.7.0",
+    source_release: "v0.7.1",
     policy: "The market will decide whether we pay a bug bounty.",
     acknowledgements: "DCF = (CF1 / (1 + r)^1) + (CF2 / (1 + r)^2) + ... (CFn / (1 + r)^n)"
 }
@@ -33,10 +33,10 @@ pub const PRICE_SCALE: u128 = 1_000_000_000_000;
 pub const TOKENS_TO_PARTICIPANTS: u64 = 10_000_000 * TOKEN_SCALE;
 /// 20% to liquidity
 pub const TOKENS_TO_FUTARCHY_LIQUIDITY: u64 = 2_000_000 * TOKEN_SCALE;
-/// 3M tokens to single-sided DammV2 liquidity
-pub const TOKENS_TO_DAMM_V2_LIQUIDITY: u64 = TOKENS_TO_DAMM_V2_LIQUIDITY_UNSCALED * TOKEN_SCALE;
-/// we need this to prevent overflow
-pub const TOKENS_TO_DAMM_V2_LIQUIDITY_UNSCALED: u64 = 900_000;
+/// The standard Meteora amount, which resize_launch also writes for launches created before there was a choice.
+pub const TOKENS_TO_DAMM_V2_LIQUIDITY_DEFAULT: u64 = 900_000 * TOKEN_SCALE;
+/// The larger Meteora amount a launch can choose instead.
+pub const TOKENS_TO_DAMM_V2_LIQUIDITY_LARGE: u64 = 3_000_000 * TOKEN_SCALE;
 /// 15% of the floating supply to stake
 pub const PROPOSAL_MIN_STAKE_TOKENS: u64 = 1_500_000 * TOKEN_SCALE;
 

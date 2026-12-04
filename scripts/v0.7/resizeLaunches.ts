@@ -18,6 +18,9 @@ dotenv.config();
 const provider = anchor.AnchorProvider.env();
 const payer = provider.wallet["payer"];
 
+// A Launch account is this long once resize_launch has migrated it.
+const MIGRATED_LAUNCH_SIZE = 793;
+
 function getDiscriminator(accountName: string): Buffer {
   return Buffer.from(
     LaunchpadIDL.accounts.find((a) => a.name === accountName)!.discriminator,
@@ -36,9 +39,8 @@ async function main() {
   );
   console.log(`Program ID: ${launchpad.launchpad.programId.toBase58()}\n`);
 
-  const launchAccounts = await provider.connection.getProgramAccounts(
-    launchpad.launchpad.programId,
-    {
+  const getLaunchAccounts = () =>
+    provider.connection.getProgramAccounts(launchpad.launchpad.programId, {
       filters: [
         {
           memcmp: {
@@ -47,8 +49,9 @@ async function main() {
           },
         },
       ],
-    },
-  );
+    });
+
+  const launchAccounts = await getLaunchAccounts();
 
   console.log(`Found ${launchAccounts.length} Launches`);
   for (let i = 0; i < launchAccounts.length; i += batchSize) {
@@ -76,6 +79,23 @@ async function main() {
       ixs,
       `Resize Launches batch ${i / batchSize + 1}`,
     );
+  }
+
+  // Every Launch must be the migrated size when the run ends.
+  const resizedLaunchAccounts = await getLaunchAccounts();
+  const launchCountBySize = new Map<number, number>();
+  for (const { account } of resizedLaunchAccounts) {
+    const size = account.data.length;
+    launchCountBySize.set(size, (launchCountBySize.get(size) ?? 0) + 1);
+  }
+  console.log("Launch account sizes after resizing:");
+  for (const [size, count] of launchCountBySize) {
+    console.log(`  ${size} bytes: ${count} Launches`);
+  }
+  if (
+    [...launchCountBySize.keys()].some((size) => size !== MIGRATED_LAUNCH_SIZE)
+  ) {
+    throw new Error(`Not every Launch is ${MIGRATED_LAUNCH_SIZE} bytes`);
   }
 
   // Verify all accounts load through SDK

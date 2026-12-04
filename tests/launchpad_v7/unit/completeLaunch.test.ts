@@ -18,8 +18,15 @@ import {
   fromWeb3JsPublicKey,
   toWeb3JsPublicKey,
 } from "@metaplex-foundation/umi-web3js-adapters";
-import { initializeMintWithSeeds } from "../utils.js";
+import { TOKEN_2022_PROGRAM_ID } from "@solana/spl-token";
+import {
+  completeLaunch,
+  getMeteoraPoolAddrs,
+  initializeMintWithSeeds,
+  writePreUpgradeLaunch,
+} from "../utils.js";
 import { createLookupTableForTransaction } from "../../utils.js";
+import { getAccount } from "../../litesvm/index.js";
 
 export default function suite() {
   let futarchyClient: FutarchyClient;
@@ -726,5 +733,126 @@ export default function suite() {
     assert.isTrue(
       result.meta.logMessages.some((log) => log.includes("InvalidLaunchState")),
     );
+  });
+
+  it("fails when the launch has not been resized", async function () {
+    await launchpadClient.fundIx({ launch, amount: minRaise }).rpc();
+
+    await this.advanceBySeconds(60 * 60 * 24 * 11);
+
+    await launchpadClient.closeLaunchIx({ launch }).rpc();
+
+    await launchpadClient
+      .setFundingRecordApprovalIx({
+        approvedAmount: minRaise,
+        launch,
+        funder: this.payer.publicKey,
+        launchAuthority: launchAuthority.publicKey,
+      })
+      .signers([launchAuthority])
+      .rpc();
+
+    await writePreUpgradeLaunch(this, launch);
+
+    const completeLaunchTx = await launchpadClient
+      .completeLaunchIx({
+        launch,
+        quoteMint: MAINNET_USDC,
+        baseMint: META,
+        launchAuthority: launchAuthority.publicKey,
+      })
+      .signers([launchAuthority])
+      .transaction();
+
+    const completeLaunchLut = await createLookupTableForTransaction(
+      completeLaunchTx,
+      this,
+    );
+    const [recentBlockhash] = await this.banksClient.getLatestBlockhash();
+    const completeLaunchMessage = new TransactionMessage({
+      payerKey: this.payer.publicKey,
+      recentBlockhash,
+      instructions: completeLaunchTx.instructions,
+    }).compileToV0Message([completeLaunchLut]);
+
+    const tx = new VersionedTransaction(completeLaunchMessage);
+    tx.sign([this.payer, launchAuthority]);
+
+    const result = await this.banksClient.tryProcessTransaction(tx);
+    assert.isTrue(
+      result.meta.logMessages.some((log) => log.includes("AccountNotMigrated")),
+    );
+  });
+
+  it("puts 3,000,000 tokens into the Meteora pool and the position NFT into the DAO vault", async function () {
+    const result = await initializeMintWithSeeds(
+      this.banksClient,
+      this.launchpad_v7,
+      this.payer,
+    );
+
+    META = result.tokenMint;
+    launch = result.launch;
+    launchSigner = result.launchSigner;
+
+    await launchpadClient
+      .initializeLaunchIx({
+        tokenName: "META",
+        tokenSymbol: "META",
+        tokenUri: "https://example.com",
+        minimumRaiseAmount: minRaise,
+        secondsForLaunch: secondsForLaunch,
+        baseMint: META,
+        quoteMint: MAINNET_USDC,
+        monthlySpendingLimitAmount: monthlySpend,
+        monthlySpendingLimitMembers: [this.payer.publicKey],
+        performancePackageGrantee: recipientAddress,
+        performancePackageTokenAmount: premineAmount,
+        monthsUntilInsidersCanUnlock: 18,
+        teamAddress: PublicKey.default,
+        launchAuthority: launchAuthority.publicKey,
+        hasBidWall: false,
+        dammV2LiquidityTokenAmount: new BN(3_000_000 * 10 ** 6),
+      })
+      .rpc();
+
+    await launchpadClient
+      .startLaunchIx({ launch, launchAuthority: launchAuthority.publicKey })
+      .signers([launchAuthority])
+      .rpc();
+
+    await launchpadClient.fundIx({ launch, amount: minRaise }).rpc();
+
+    await this.advanceBySeconds(60 * 60 * 24 * 11);
+    await launchpadClient.closeLaunchIx({ launch }).rpc();
+
+    await launchpadClient
+      .setFundingRecordApprovalIx({
+        approvedAmount: minRaise,
+        launch,
+        funder: this.payer.publicKey,
+        launchAuthority: launchAuthority.publicKey,
+      })
+      .signers([launchAuthority])
+      .rpc();
+
+    await completeLaunch(this, launch, META, launchAuthority);
+
+    const { tokenAVault, positionNftAccount } = getMeteoraPoolAddrs(META);
+    const launchAccount = await launchpadClient.getLaunch(launch);
+    const poolTokenVault = await getAccount(this.banksClient, tokenAVault);
+    const positionNft = await getAccount(
+      this.banksClient,
+      positionNftAccount,
+      undefined,
+      TOKEN_2022_PROGRAM_ID,
+    );
+
+    assert.exists(launchAccount.state.complete);
+    // The pool rounds its deposit, so it takes up to one token less than the amount.
+    assert.isAtMost(Number(poolTokenVault.amount), 3_000_000 * 10 ** 6);
+    assert.isAbove(Number(poolTokenVault.amount), 2_999_999 * 10 ** 6);
+    assert.equal(positionNft.amount.toString(), "1");
+    assert.isTrue(positionNft.owner.equals(launchAccount.daoVault));
   });
 }

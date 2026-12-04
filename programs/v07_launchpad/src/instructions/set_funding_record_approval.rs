@@ -24,6 +24,8 @@ pub struct SetFundingRecordApproval<'info> {
 
 impl SetFundingRecordApproval<'_> {
     pub fn validate(&self, approved_amount: u64) -> Result<()> {
+        Launch::assert_migrated(&self.launch.to_account_info())?;
+
         let clock = Clock::get()?;
 
         // We can only set approval amounts for a launch that is closed

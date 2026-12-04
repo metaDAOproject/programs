@@ -43,6 +43,8 @@ pub struct Fund<'info> {
 
 impl Fund<'_> {
     pub fn validate(&self, amount: u64) -> Result<()> {
+        Launch::assert_migrated(&self.launch.to_account_info())?;
+
         require!(amount > 0, LaunchpadError::InvalidAmount);
 
         require_gte!(

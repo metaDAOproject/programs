@@ -17,9 +17,8 @@ use crate::error::LaunchpadError;
 use crate::events::{CommonFields, LaunchCloseEvent, LaunchCompletedEvent};
 use crate::state::{Launch, LaunchState};
 use crate::{
-    metadao_multisig_vault, PRICE_SCALE, PROPOSAL_MIN_STAKE_TOKENS,
-    TOKENS_TO_DAMM_V2_LIQUIDITY_UNSCALED, TOKENS_TO_FUTARCHY_LIQUIDITY, TOKENS_TO_PARTICIPANTS,
-    TOKEN_SCALE,
+    metadao_multisig_vault, PRICE_SCALE, PROPOSAL_MIN_STAKE_TOKENS, TOKENS_TO_FUTARCHY_LIQUIDITY,
+    TOKENS_TO_PARTICIPANTS, TOKEN_SCALE,
 };
 use anchor_spl::metadata::{
     mpl_token_metadata::ID as MPL_TOKEN_METADATA_PROGRAM_ID, update_metadata_accounts_v2, Metadata,
@@ -226,6 +225,8 @@ pub struct CompleteLaunch<'info> {
 
 impl CompleteLaunch<'_> {
     pub fn validate(&self) -> Result<()> {
+        Launch::assert_migrated(&self.launch.to_account_info())?;
+
         let clock = Clock::get()?;
 
         require_eq!(
@@ -346,6 +347,7 @@ impl CompleteLaunch<'_> {
 
         ctx.accounts.provide_single_sided_meteora_liquidity(
             launch_total_approved_amount,
+            ctx.accounts.launch.damm_v2_liquidity_token_amount,
             ctx.bumps.meteora_accounts.position_nft_mint,
             ctx.bumps.meteora_accounts.pool_creator_authority,
             launch_signer_seeds,
@@ -531,6 +533,7 @@ impl CompleteLaunch<'_> {
     fn provide_single_sided_meteora_liquidity(
         &self,
         final_raise_amount: u64,
+        tokens_to_lp: u64,
         position_nft_mint_bump: u8,
         pool_creator_authority_bump: u8,
         launch_signer_seeds: &[&[u8]],
@@ -592,7 +595,7 @@ impl CompleteLaunch<'_> {
 
         // ref: https://github.com/MeteoraAg/damm-v2-sdk/blob/3d740ea8434af20a024d5d6fd08d60792dca9ca4/src/helpers/curve.ts#L36-L45
         // do it this way to avoid overflow
-        let liquidity = ((MAX_SQRT_PRICE * TOKENS_TO_DAMM_V2_LIQUIDITY_UNSCALED as u128)
+        let liquidity = ((MAX_SQRT_PRICE * (tokens_to_lp / TOKEN_SCALE) as u128)
             / (MAX_SQRT_PRICE - sqrt_price))
             * TOKEN_SCALE as u128
             * sqrt_price;

@@ -41,6 +41,7 @@ pub struct LaunchInitializedEvent {
     pub additional_tokens_recipient: Option<Pubkey>,
     pub accumulator_activation_delay_seconds: u32,
     pub has_bid_wall: bool,
+    pub damm_v2_liquidity_token_amount: u64,
 }
 
 #[event]

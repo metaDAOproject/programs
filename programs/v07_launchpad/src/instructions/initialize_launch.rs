@@ -6,7 +6,8 @@ use crate::error::LaunchpadError;
 use crate::events::{CommonFields, LaunchInitializedEvent};
 use crate::state::{Launch, LaunchState};
 use crate::{
-    usdc_mint, TOKENS_TO_DAMM_V2_LIQUIDITY, TOKENS_TO_FUTARCHY_LIQUIDITY, TOKENS_TO_PARTICIPANTS,
+    usdc_mint, TOKENS_TO_DAMM_V2_LIQUIDITY_DEFAULT, TOKENS_TO_DAMM_V2_LIQUIDITY_LARGE,
+    TOKENS_TO_FUTARCHY_LIQUIDITY, TOKENS_TO_PARTICIPANTS,
 };
 use anchor_spl::metadata::{
     create_metadata_accounts_v3, mpl_token_metadata::types::DataV2,
@@ -32,6 +33,7 @@ pub struct InitializeLaunchArgs {
     pub additional_tokens_amount: u64,
     pub accumulator_activation_delay_seconds: u32,
     pub has_bid_wall: bool,
+    pub damm_v2_liquidity_token_amount: u64,
 }
 
 #[event_cpi]
@@ -202,6 +204,12 @@ impl InitializeLaunch<'_> {
             );
         }
 
+        require!(
+            args.damm_v2_liquidity_token_amount == TOKENS_TO_DAMM_V2_LIQUIDITY_DEFAULT
+                || args.damm_v2_liquidity_token_amount == TOKENS_TO_DAMM_V2_LIQUIDITY_LARGE,
+            LaunchpadError::InvalidDammV2LiquidityTokenAmount
+        );
+
         // #[cfg(feature = "production")]
         // {
         //     let base_token_key: String = self.base_mint.key().to_string();
@@ -249,6 +257,7 @@ impl InitializeLaunch<'_> {
             is_performance_package_initialized: false,
             accumulator_activation_delay_seconds: args.accumulator_activation_delay_seconds,
             has_bid_wall: args.has_bid_wall,
+            damm_v2_liquidity_token_amount: args.damm_v2_liquidity_token_amount,
         });
 
         let clock = Clock::get()?;
@@ -278,6 +287,7 @@ impl InitializeLaunch<'_> {
                 .map(|a| a.key()),
             accumulator_activation_delay_seconds: args.accumulator_activation_delay_seconds,
             has_bid_wall: args.has_bid_wall,
+            damm_v2_liquidity_token_amount: args.damm_v2_liquidity_token_amount,
         });
 
         let launch_key = ctx.accounts.launch.key();
@@ -334,7 +344,7 @@ impl InitializeLaunch<'_> {
                 + args.additional_tokens_amount
                 + TOKENS_TO_PARTICIPANTS
                 + TOKENS_TO_FUTARCHY_LIQUIDITY
-                + TOKENS_TO_DAMM_V2_LIQUIDITY,
+                + args.damm_v2_liquidity_token_amount,
         )?;
 
         Ok(())
