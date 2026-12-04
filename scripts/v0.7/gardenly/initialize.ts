@@ -82,9 +82,7 @@ export const launch = async () => {
       monthlySpendingLimitAmount: new BN(SPENDING_LIMIT * 10 ** 6),
       monthlySpendingLimitMembers: SPENDING_MEMBERS,
       performancePackageGrantee: PERFORMANCE_PACKAGE_GRANTEE,
-      performancePackageTokenAmount: new BN(
-        PERFORMANCE_PACKAGE_TOKEN_AMOUNT * 10 ** 6,
-      ),
+      performancePackageTokenAmount: new BN(PERFORMANCE_PACKAGE_TOKEN_AMOUNT),
       monthsUntilInsidersCanUnlock: PERFORMANCE_PACKAGE_UNLOCK_MONTHS,
       secondsForLaunch: launchDurationSeconds,
       teamAddress: TEAM_ADDRESS,
