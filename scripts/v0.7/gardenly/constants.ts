@@ -1,7 +1,7 @@
 import { PublicKey } from "@solana/web3.js";
 
 // Token Details
-export const TOKEN_SEED = "8b829weSk1WtwOJ8";
+export const TOKEN_SEED = "28Sx4ZGWpusvBnlP";
 
 // Team Config Details
 export const TEAM_ADDRESS = new PublicKey(
@@ -17,7 +17,7 @@ export const PERFORMANCE_PACKAGE_GRANTEE = new PublicKey(
 
 // Amount Details
 export const MIN_GOAL = 50_000; // 50K USDC
-export const SPENDING_LIMIT = 7_500; // 7.5k USDC
+export const SPENDING_LIMIT = 5_000; // 5k USDC
 export const PERFORMANCE_PACKAGE_TOKEN_AMOUNT = 10; // 10 atoms (0.00001 GARDEN), the program minimum
 export const PERFORMANCE_PACKAGE_UNLOCK_MONTHS = 18; // 18 months
 export const ADDITIONAL_CARVEOUT = 85_000_000; // 85M GARDEN
