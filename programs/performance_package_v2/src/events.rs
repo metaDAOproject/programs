@@ -1,6 +1,6 @@
 use anchor_lang::prelude::*;
 
-use crate::{OracleReader, RewardFunction, WindowUsage, WithdrawalLimits};
+use crate::{OracleReader, RewardFunction, UnlockTerms, WindowUsage, WithdrawalLimits};
 
 /// Common fields included in all events for consistent metadata.
 #[derive(AnchorSerialize, AnchorDeserialize, Clone)]
@@ -114,6 +114,8 @@ pub struct ChangeProposedEvent {
     pub new_reward_function: Option<RewardFunction>,
     /// `PerformancePackage.created_at_timestamp` as stamped onto the ChangeRequest
     pub pp_created_at_timestamp: i64,
+    /// The proposed cliff and withdrawal limits; `None` when the request leaves them alone
+    pub new_unlock_terms: Option<UnlockTerms>,
 }
 
 /// Emitted by: `execute_change`
@@ -128,6 +130,8 @@ pub struct ChangeExecutedEvent {
     /// The ChangeRequest PDA that was executed (and closed) by this instruction
     pub change_request: Pubkey,
     pub pp_created_at_timestamp: i64,
+    /// The cliff and withdrawal limits that were applied; `None` when the request left them alone
+    pub new_unlock_terms: Option<UnlockTerms>,
 }
 
 /// Emitted by: `close_performance_package`

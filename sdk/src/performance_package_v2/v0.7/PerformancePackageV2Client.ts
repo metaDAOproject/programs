@@ -29,6 +29,7 @@ import type {
   PerformancePackageV2LimitsParams,
   PerformancePackageV2OracleReader,
   PerformancePackageV2RewardFunction,
+  PerformancePackageV2UnlockTerms,
 } from "./types/index.js";
 
 const MAX_U64 = new BN("18446744073709551615");
@@ -345,6 +346,7 @@ export class PerformancePackageV2Client {
     });
   }
 
+  // Unlock terms replace the cliff and the withdrawal limits together; `limits: null` leaves the package uncapped.
   proposeChangeIx({
     performancePackage,
     proposer = this.provider.publicKey,
@@ -353,6 +355,7 @@ export class PerformancePackageV2Client {
     newRecipient = null,
     newOracleReader = null,
     newRewardFunction = null,
+    newUnlockTerms = null,
   }: {
     performancePackage: PublicKey;
     proposer?: PublicKey;
@@ -361,6 +364,7 @@ export class PerformancePackageV2Client {
     newRecipient?: PublicKey | null;
     newOracleReader?: PerformancePackageV2OracleReader | null;
     newRewardFunction?: PerformancePackageV2RewardFunction | null;
+    newUnlockTerms?: PerformancePackageV2UnlockTerms | null;
   }) {
     const [changeRequest] = this.getChangeRequestAddr(
       performancePackage,
@@ -374,6 +378,7 @@ export class PerformancePackageV2Client {
         newRecipient,
         newOracleReader,
         newRewardFunction,
+        newUnlockTerms,
       })
       .accountsPartial({
         performancePackage,

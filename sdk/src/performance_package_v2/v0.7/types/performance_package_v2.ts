@@ -1737,6 +1737,19 @@ export type PerformancePackageV2 = {
             name: "ppCreatedAtTimestamp";
             type: "i64";
           },
+          {
+            name: "newUnlockTerms";
+            docs: [
+              "The cliff and withdrawal limits that were applied; `None` when the request left them alone",
+            ];
+            type: {
+              option: {
+                defined: {
+                  name: "unlockTerms";
+                };
+              };
+            };
+          },
         ];
       };
     },
@@ -1802,6 +1815,19 @@ export type PerformancePackageV2 = {
               "`PerformancePackage.created_at_timestamp` as stamped onto the ChangeRequest",
             ];
             type: "i64";
+          },
+          {
+            name: "newUnlockTerms";
+            docs: [
+              "The proposed cliff and withdrawal limits; `None` when the request leaves them alone",
+            ];
+            type: {
+              option: {
+                defined: {
+                  name: "unlockTerms";
+                };
+              };
+            };
           },
         ];
       };
@@ -2740,6 +2766,19 @@ export type PerformancePackageV2 = {
               option: {
                 defined: {
                   name: "rewardFunction";
+                };
+              };
+            };
+          },
+          {
+            name: "newUnlockTerms";
+            docs: [
+              "The cliff and the withdrawal limits change together; `limits: None` leaves the package uncapped",
+            ];
+            type: {
+              option: {
+                defined: {
+                  name: "unlockTerms";
                 };
               };
             };

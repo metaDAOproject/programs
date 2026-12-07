@@ -21,7 +21,6 @@ import {
 import { getAccount } from "../../litesvm/index.js";
 import {
   createThresholdReward,
-  patchPackage,
   runTwapUnlockCycle,
   setupPackageOnDao,
   setupPerformancePackageV2,
@@ -203,6 +202,13 @@ export default function suite() {
     const clock = await this.banksClient.getClock();
     const now = Number(clock.unixTimestamp);
     const tokenCap = 40_000_000;
+    const limits = {
+      endTimestamp: new BN(now + 365 * ONE_DAY),
+      windowSeconds: 30 * ONE_DAY,
+      maxTokensPerWindow: new BN(tokenCap),
+      maxQuotePerWindow: new BN(1_000_000_000_000),
+      withdrawalMode: { both: {} },
+    };
     let dao: PublicKey;
     ({ performancePackage, mint, mintGovernor, mintAuthority, dao } =
       await setupPackageOnDao(this, {
@@ -218,13 +224,7 @@ export default function suite() {
             cumulativeAmount: new BN(TOTAL_AMOUNT),
           },
         ]),
-        withdrawalLimits: {
-          endTimestamp: new BN(now + 365 * ONE_DAY),
-          windowSeconds: 30 * ONE_DAY,
-          maxTokensPerWindow: new BN(tokenCap),
-          maxQuotePerWindow: new BN(1_000_000_000_000),
-          withdrawalMode: { both: {} },
-        },
+        withdrawalLimits: limits,
       }));
     await runTwapUnlockCycle(this, {
       performancePackage,
@@ -234,15 +234,31 @@ export default function suite() {
     });
     await withdraw(tokenCap, dao);
 
-    // The mode is written straight into the account, so the cap filled above stays full.
-    const { withdrawalPolicy } =
-      await ppClient.fetchPerformancePackage(performancePackage);
-    await patchPackage(this, performancePackage, {
-      withdrawalPolicy: {
-        ...withdrawalPolicy,
-        limits: { ...withdrawalPolicy.limits, withdrawalMode: { sell: {} } },
-      },
-    });
+    // The new terms keep the window length, so the cap filled above stays full under the new mode.
+    const pdaNonce = 1;
+    const [changeRequest] = ppClient.getChangeRequestAddr(
+      performancePackage,
+      this.payer.publicKey,
+      pdaNonce,
+    );
+    await ppClient
+      .proposeChangeIx({
+        performancePackage,
+        pdaNonce,
+        newUnlockTerms: {
+          minUnlockTimestamp: new BN(0),
+          limits: { ...limits, withdrawalMode: { sell: {} } },
+        },
+      })
+      .rpc();
+    await ppClient
+      .executeChangeIx({
+        performancePackage,
+        changeRequest,
+        executor: recipient.publicKey,
+      })
+      .signers([recipient])
+      .rpc();
 
     const stored = await ppClient.fetchPerformancePackage(performancePackage);
     assert.isDefined(stored.withdrawalPolicy.limits.withdrawalMode.sell);
