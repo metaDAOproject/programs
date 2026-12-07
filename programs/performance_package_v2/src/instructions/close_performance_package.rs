@@ -89,10 +89,18 @@ impl ClosePerformancePackage<'_> {
     pub fn handle(ctx: Context<Self>) -> Result<()> {
         let pp = &ctx.accounts.performance_package;
 
-        // Everything unlocked and not yet withdrawn is paid out, whatever the withdrawal limits say
-        let amount_minted = pp.withdrawable()?;
+        // Everything unlocked and not yet withdrawn is owed, whatever the withdrawal limits say
+        let owed = pp.withdrawable()?;
 
-        // With nothing owed the mint governor is never called, so the package closes even after its mint authority was removed
+        // A mint with no authority can never mint again, so what is owed stays unpaid and the package still closes
+        let amount_minted = if ctx.accounts.mint.mint_authority.is_none() {
+            0
+        } else {
+            owed
+        };
+        let amount_unpaid = owed - amount_minted;
+
+        // With nothing to mint the mint governor is never called, so the package closes even after its mint authority was removed
         if amount_minted > 0 {
             let create_key = pp.create_key;
             let bump = pp.bump;
@@ -141,6 +149,7 @@ impl ClosePerformancePackage<'_> {
             total_rewards_paid_out: pp.total_rewards_paid_out,
             pp_created_at_timestamp: pp.created_at_timestamp,
             amount_minted,
+            amount_unpaid,
         });
 
         // The performance_package account is closed automatically via the `close = rent_destination` constraint

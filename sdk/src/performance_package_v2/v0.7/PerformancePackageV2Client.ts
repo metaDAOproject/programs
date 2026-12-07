@@ -408,7 +408,7 @@ export class PerformancePackageV2Client {
     });
   }
 
-  // Closing first mints whatever the recipient has unlocked but not yet withdrawn.
+  // Closing first mints whatever the recipient has unlocked but not yet withdrawn, unless the mint has no authority and can never mint again.
   closePerformancePackageIx({
     performancePackage,
     mint,

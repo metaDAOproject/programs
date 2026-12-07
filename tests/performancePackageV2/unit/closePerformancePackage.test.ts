@@ -123,6 +123,15 @@ export default function suite() {
       .rpc();
   }
 
+  function reclaimMintAuthority(ctx: Mocha.Context) {
+    return mintGovernorClient.reclaimAuthorityIx({
+      mintGovernor,
+      mint,
+      admin: ctx.payer.publicKey,
+      newAuthority: ctx.payer.publicKey,
+    });
+  }
+
   function closeIx(
     overrides: {
       recipient?: PublicKey;
@@ -188,6 +197,7 @@ export default function suite() {
     assert.equal(rentDestinationBalance, BigInt(packageAccountBefore.lamports));
 
     assert.equal(closed.amountMinted.toString(), "60000000");
+    assert.equal(closed.amountUnpaid.toString(), "0");
     assert.equal(
       closed.totalRewardsPaidOut.toString(),
       UNLOCKED_AMOUNT.toString(),
@@ -334,6 +344,7 @@ export default function suite() {
     assert.equal(mintAccount.supply, BigInt(UNLOCKED_AMOUNT));
     assert.equal(recipientBalance, BigInt(UNLOCKED_AMOUNT));
     assert.equal(closed.amountMinted.toString(), "0");
+    assert.equal(closed.amountUnpaid.toString(), "0");
     assert.equal(
       closed.totalRewardsPaidOut.toString(),
       UNLOCKED_AMOUNT.toString(),
@@ -376,6 +387,79 @@ export default function suite() {
       await this.banksClient.getAccount(performancePackage);
     assert.equal(recipientBalance, BigInt(UNLOCKED_AMOUNT));
     assert.isNull(packageAccount);
+  });
+
+  it("closes without paying what is owed once the mint's authority has been given up", async function () {
+    await unlock();
+    await withdraw(40_000_000);
+    await reclaimMintAuthority(this)
+      .postInstructions([
+        createSetAuthorityInstruction(
+          mint,
+          this.payer.publicKey,
+          AuthorityType.MintTokens,
+          null,
+        ),
+      ])
+      .rpc();
+    const mintBeforeClose = await this.getMint(mint);
+    const packageAccountBefore =
+      await this.banksClient.getAccount(performancePackage);
+    assert.isNull(mintBeforeClose.mintAuthority);
+
+    const closed = await closeAndReadEvent(this);
+
+    const packageAccountAfter =
+      await this.banksClient.getAccount(performancePackage);
+    const rentDestinationBalance =
+      await this.banksClient.getBalance(rentDestination);
+    const mintAccount = await this.getMint(mint);
+    const recipientBalance = await this.getTokenBalance(
+      mint,
+      recipient.publicKey,
+    );
+    assert.isNull(packageAccountAfter);
+    assert.equal(rentDestinationBalance, BigInt(packageAccountBefore.lamports));
+    assert.equal(mintAccount.supply, 40_000_000n);
+    assert.equal(recipientBalance, 40_000_000n);
+    assert.equal(closed.amountMinted.toString(), "0");
+    assert.equal(closed.amountUnpaid.toString(), "60000000");
+    assert.equal(closed.totalRewardsPaidOut.toString(), "40000000");
+  });
+
+  it("fails while tokens are owed and another key holds the mint's authority, then pays once the mint governor has it back", async function () {
+    await unlock();
+    await reclaimMintAuthority(this).rpc();
+
+    // The token program refuses the mint governor as the mint's authority with error 0x4, "owner does not match".
+    await closeIx()
+      .signers([admin])
+      .rpc()
+      .then(
+        () => assert.fail("closed a package without paying what it owed"),
+        (e) => assert.include(e.message, "custom program error: 0x4"),
+      );
+
+    await mintGovernorClient
+      .transferAuthorityToGovernorIx({
+        mintGovernor,
+        mint,
+        currentAuthority: this.payer.publicKey,
+      })
+      .rpc();
+
+    const closed = await closeAndReadEvent(this);
+
+    const recipientBalance = await this.getTokenBalance(
+      mint,
+      recipient.publicKey,
+    );
+    const packageAccount =
+      await this.banksClient.getAccount(performancePackage);
+    assert.equal(recipientBalance, BigInt(UNLOCKED_AMOUNT));
+    assert.isNull(packageAccount);
+    assert.equal(closed.amountMinted.toString(), UNLOCKED_AMOUNT.toString());
+    assert.equal(closed.amountUnpaid.toString(), "0");
   });
 
   it("pays into a token account created in the close transaction when the recipient has handed their ATA to another key", async function () {

@@ -2564,7 +2564,14 @@ export type PerformancePackageV2 = {
           {
             name: "amountMinted";
             docs: [
-              "Tokens the close minted to the recipient: everything unlocked that had not been withdrawn",
+              "Tokens the close minted to the recipient: everything unlocked that had not been withdrawn, or nothing when the mint has no authority",
+            ];
+            type: "u64";
+          },
+          {
+            name: "amountUnpaid";
+            docs: [
+              "Unlocked tokens the close left unpaid because the mint has no authority and can never mint again",
             ];
             type: "u64";
           },

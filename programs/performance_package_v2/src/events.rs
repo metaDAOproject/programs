@@ -142,6 +142,8 @@ pub struct PerformancePackageClosedEvent {
     /// Final cumulative amount paid, including `amount_minted`
     pub total_rewards_paid_out: u64,
     pub pp_created_at_timestamp: i64,
-    /// Tokens the close minted to the recipient: everything unlocked that had not been withdrawn
+    /// Tokens the close minted to the recipient: everything unlocked that had not been withdrawn, or nothing when the mint has no authority
     pub amount_minted: u64,
+    /// Unlocked tokens the close left unpaid because the mint has no authority and can never mint again
+    pub amount_unpaid: u64,
 }
