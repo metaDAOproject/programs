@@ -3113,9 +3113,6 @@
           },
           {
             "name": "new_unlock_terms",
-            "docs": [
-              "The cliff and the withdrawal limits change together; `limits: None` leaves the package uncapped"
-            ],
             "type": {
               "option": {
                 "defined": {

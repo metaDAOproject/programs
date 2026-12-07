@@ -2772,9 +2772,6 @@ export type PerformancePackageV2 = {
           },
           {
             name: "newUnlockTerms";
-            docs: [
-              "The cliff and the withdrawal limits change together; `limits: None` leaves the package uncapped",
-            ];
             type: {
               option: {
                 defined: {
