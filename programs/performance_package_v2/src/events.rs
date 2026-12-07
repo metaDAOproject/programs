@@ -76,6 +76,21 @@ pub struct TokensWithdrawnEvent {
     pub pp_created_at_timestamp: i64,
 }
 
+/// Emitted by: `withdraw_via_sell`
+#[event]
+pub struct TokensSoldEvent {
+    pub common: CommonFields,
+    pub performance_package: Pubkey,
+    pub recipient: Pubkey,
+    pub amount: u64,
+    /// Quote atoms the sale paid into the recipient's quote account
+    pub quote_received: u64,
+    pub min_quote_out: u64,
+    /// Window usage after this sale; `None` when no limits were active
+    pub capped: Option<WindowUsage>,
+    pub pp_created_at_timestamp: i64,
+}
+
 /// Emitted by: `change_authority`
 #[event]
 pub struct AuthorityChangedEvent {

@@ -1,5 +1,10 @@
 import { AnchorProvider, Program } from "@anchor-lang/core";
-import { AccountInfo, PublicKey, SystemProgram } from "@solana/web3.js";
+import {
+  AccountInfo,
+  ComputeBudgetProgram,
+  PublicKey,
+  SystemProgram,
+} from "@solana/web3.js";
 import {
   ASSOCIATED_TOKEN_PROGRAM_ID,
   TOKEN_PROGRAM_ID,
@@ -8,6 +13,7 @@ import {
 } from "@solana/spl-token";
 import BN from "bn.js";
 import {
+  FUTARCHY_V0_6_PROGRAM_ID,
   PERFORMANCE_PACKAGE_V2_PROGRAM_ID,
   MINT_GOVERNOR_V0_7_PROGRAM_ID,
 } from "../../constants.js";
@@ -26,6 +32,9 @@ import type {
 } from "./types/index.js";
 
 const MAX_U64 = new BN("18446744073709551615");
+
+// A sale while the Dao has a live proposal can use about 460,000 compute units, well over the default 200,000.
+const WITHDRAW_VIA_SELL_COMPUTE_UNITS = 600_000;
 
 export type CreatePerformancePackageV2ClientParams = {
   provider: AnchorProvider;
@@ -249,6 +258,75 @@ export class PerformancePackageV2Client {
         tokenProgram: TOKEN_PROGRAM_ID,
         associatedTokenProgram: ASSOCIATED_TOKEN_PROGRAM_ID,
       });
+  }
+
+  // Mints `amount` to the recipient and sells it into the Dao's spot pool in one instruction; the proceeds land in the recipient's quote ATA.
+  withdrawViaSellIx({
+    performancePackage,
+    dao,
+    mint,
+    quoteMint,
+    mintGovernor,
+    mintAuthority,
+    recipient,
+    amount,
+    minQuoteOut,
+    payer = this.provider.publicKey,
+  }: {
+    performancePackage: PublicKey;
+    dao: PublicKey;
+    mint: PublicKey;
+    quoteMint: PublicKey;
+    mintGovernor: PublicKey;
+    mintAuthority: PublicKey;
+    recipient: PublicKey;
+    amount: BN;
+    minQuoteOut: BN;
+    payer?: PublicKey;
+  }) {
+    const [mintGovernorEventAuthority] = getEventAuthorityAddr(
+      MINT_GOVERNOR_V0_7_PROGRAM_ID,
+    );
+    const [futarchyEventAuthority] = getEventAuthorityAddr(
+      FUTARCHY_V0_6_PROGRAM_ID,
+    );
+
+    return this.program.methods
+      .withdrawViaSell({ amount, minQuoteOut })
+      .accountsPartial({
+        performancePackage,
+        dao,
+        mintGovernor,
+        mintAuthority,
+        mint,
+        quoteMint,
+        ammBaseVault: getAssociatedTokenAddressSync(mint, dao, true),
+        ammQuoteVault: getAssociatedTokenAddressSync(quoteMint, dao, true),
+        recipientTokenAccount: getAssociatedTokenAddressSync(
+          mint,
+          recipient,
+          true,
+        ),
+        recipientQuoteAccount: getAssociatedTokenAddressSync(
+          quoteMint,
+          recipient,
+          true,
+        ),
+        recipient,
+        payer,
+        mintGovernorProgram: MINT_GOVERNOR_V0_7_PROGRAM_ID,
+        mintGovernorEventAuthority,
+        futarchyProgram: FUTARCHY_V0_6_PROGRAM_ID,
+        futarchyEventAuthority,
+        systemProgram: SystemProgram.programId,
+        tokenProgram: TOKEN_PROGRAM_ID,
+        associatedTokenProgram: ASSOCIATED_TOKEN_PROGRAM_ID,
+      })
+      .preInstructions([
+        ComputeBudgetProgram.setComputeUnitLimit({
+          units: WITHDRAW_VIA_SELL_COMPUTE_UNITS,
+        }),
+      ]);
   }
 
   changeAuthorityIx({

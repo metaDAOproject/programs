@@ -2,6 +2,7 @@ import initializePerformancePackage from "./unit/initializePerformancePackage.te
 import startUnlock from "./unit/startUnlock.test.js";
 import completeUnlock from "./unit/completeUnlock.test.js";
 import withdrawTokens from "./unit/withdrawTokens.test.js";
+import withdrawViaSell from "./unit/withdrawViaSell.test.js";
 import changeAuthority from "./unit/changeAuthority.test.js";
 import proposeChange from "./unit/proposeChange.test.js";
 import executeChange from "./unit/executeChange.test.js";
@@ -29,6 +30,7 @@ export default function suite() {
   describe("#start_unlock", startUnlock);
   describe("#complete_unlock", completeUnlock);
   describe("#withdraw_tokens", withdrawTokens);
+  describe("#withdraw_via_sell", withdrawViaSell);
   describe("#change_authority", changeAuthority);
   describe("#propose_change", proposeChange);
   describe("#execute_change", executeChange);

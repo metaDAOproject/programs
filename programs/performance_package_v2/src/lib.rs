@@ -89,4 +89,12 @@ pub mod performance_package_v2 {
     pub fn withdraw_tokens(ctx: Context<WithdrawTokens>, args: WithdrawTokensArgs) -> Result<()> {
         WithdrawTokens::handle(ctx, args)
     }
+
+    #[access_control(ctx.accounts.validate(&args))]
+    pub fn withdraw_via_sell(
+        ctx: Context<WithdrawViaSell>,
+        args: WithdrawViaSellArgs,
+    ) -> Result<()> {
+        WithdrawViaSell::handle(ctx, args)
+    }
 }

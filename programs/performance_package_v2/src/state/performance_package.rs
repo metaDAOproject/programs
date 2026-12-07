@@ -617,6 +617,10 @@ impl WithdrawalMode {
     pub fn allows_tokens(&self) -> bool {
         matches!(self, WithdrawalMode::Tokens | WithdrawalMode::Both)
     }
+
+    pub fn allows_sell(&self) -> bool {
+        matches!(self, WithdrawalMode::Sell | WithdrawalMode::Both)
+    }
 }
 
 /// What the two parties agree on; the program supplies `start_timestamp`

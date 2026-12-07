@@ -182,6 +182,40 @@ export async function setDaoOracle(
   }
 }
 
+// While a proposal is live the pass and fail pools follow the spot pool, and
+// each pool takes 132 bytes.
+const DAO_POOL_SIZE = 132;
+const DAO_PASS_QUOTE_RESERVES_OFFSET =
+  DAO_QUOTE_RESERVES_OFFSET + DAO_POOL_SIZE;
+const DAO_FAIL_QUOTE_RESERVES_OFFSET =
+  DAO_QUOTE_RESERVES_OFFSET + 2 * DAO_POOL_SIZE;
+
+// Patches the quote reserves of a Dao's pass and fail pools while a proposal is
+// live, which reprices both conditional markets against the spot pool.
+export async function setDaoConditionalQuoteReserves(
+  ctx: Mocha.Context,
+  dao: PublicKey,
+  { pass, fail }: { pass: bigint; fail: bigint },
+): Promise<void> {
+  const account = await ctx.banksClient.getAccount(dao);
+  const data = Buffer.from(account.data);
+  data.writeBigUInt64LE(pass, DAO_PASS_QUOTE_RESERVES_OFFSET);
+  data.writeBigUInt64LE(fail, DAO_FAIL_QUOTE_RESERVES_OFFSET);
+  ctx.context.setAccount(dao, { ...account, data });
+
+  // Read the Dao back through the SDK so stale offsets fail loudly
+  const storedDao = await ctx.futarchy.getDao(dao);
+  const pools = (storedDao.amm.state as any).futarchy;
+  if (
+    pools.pass.quoteReserves.toString() !== pass.toString() ||
+    pools.fail.quoteReserves.toString() !== fail.toString()
+  ) {
+    throw new Error(
+      "setDaoConditionalQuoteReserves wrote to the wrong offsets",
+    );
+  }
+}
+
 // Runs one unlock cycle on a FutarchyTwap package, with the Dao's aggregator
 // written so that the TWAP between the start and the completion is exactly `twap`.
 export async function runTwapUnlockCycle(

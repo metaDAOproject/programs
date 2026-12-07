@@ -8,6 +8,7 @@ pub mod resize_change_request;
 pub mod resize_performance_package;
 pub mod start_unlock;
 pub mod withdraw_tokens;
+pub mod withdraw_via_sell;
 
 pub use change_authority::*;
 pub use close_performance_package::*;
@@ -19,3 +20,4 @@ pub use resize_change_request::*;
 pub use resize_performance_package::*;
 pub use start_unlock::*;
 pub use withdraw_tokens::*;
+pub use withdraw_via_sell::*;
