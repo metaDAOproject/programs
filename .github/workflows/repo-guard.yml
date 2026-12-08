@@ -19,7 +19,7 @@ jobs:
           fetch-depth: 0
 
       - name: Fetch PR base branch
-        run: git fetch origin "${{ github.base_ref }}" --depth=1
+        run: git fetch origin "$GITHUB_BASE_REF" --depth=1
 
       - name: Show Cargo / Node versions
         run: |
