@@ -35,11 +35,14 @@ runs:
       id: check-idl
       shell: bash
       run: |
-        if anchor idl fetch ${{ inputs.program-id }} --provider.cluster ${{ inputs.rpc-url }} > /dev/null 2>&1; then
+        if anchor idl fetch "$PROGRAM_ID" --provider.cluster "$RPC_URL" > /dev/null 2>&1; then
           echo "exists=true" >> $GITHUB_OUTPUT
         else
           echo "exists=false" >> $GITHUB_OUTPUT
         fi
+      env:
+        PROGRAM_ID: ${{ inputs.program-id }}
+        RPC_URL: ${{ inputs.rpc-url }}
 
     - name: Write IDL buffer
       id: write-buffer
@@ -55,9 +58,9 @@ runs:
             echo "Attempt $i to write IDL buffer..."
             sleep $((i * 2))
 
-            anchor idl write-buffer ${{ inputs.program-id }} \
-              --filepath ./target/idl/${{ inputs.program }}.json \
-              --provider.cluster ${{ inputs.rpc-url }} \
+            anchor idl write-buffer "$PROGRAM_ID" \
+              --filepath "./target/idl/${PROGRAM}.json" \
+              --provider.cluster "$RPC_URL" \
               --provider.wallet ./deploy-keypair.json 2>&1 | tee buffer.out
 
             BUFFER=$(cat buffer.out | grep -o 'Idl buffer created: [^ ]*' | cut -d' ' -f4)
@@ -71,6 +74,10 @@ runs:
             echo "Failed to create IDL buffer after 5 attempts"
             exit 1
           fi
+      env:
+        PROGRAM_ID: ${{ inputs.program-id }}
+        PROGRAM: ${{ inputs.program }}
+        RPC_URL: ${{ inputs.rpc-url }}
 
     - name: Set Buffer Authority
       if: steps.write-buffer.outputs.buffer != ''
@@ -81,11 +88,16 @@ runs:
         shell: bash
         command: |
           echo "Setting buffer authority..."
-          anchor idl set-authority ${{ steps.write-buffer.outputs.buffer }} \
-            --program-id ${{ inputs.program-id }} \
-            --new-authority ${{ inputs.idl-authority }} \
-            --provider.cluster ${{ inputs.rpc-url }} \
+          anchor idl set-authority "$IDL_BUFFER" \
+            --program-id "$PROGRAM_ID" \
+            --new-authority "$IDL_AUTHORITY" \
+            --provider.cluster "$RPC_URL" \
             --provider.wallet ./deploy-keypair.json
+      env:
+        IDL_BUFFER: ${{ steps.write-buffer.outputs.buffer }}
+        PROGRAM_ID: ${{ inputs.program-id }}
+        IDL_AUTHORITY: ${{ inputs.idl-authority }}
+        RPC_URL: ${{ inputs.rpc-url }}
 
     - name: Set Program IDL Authority
       if: steps.write-buffer.outputs.buffer != ''
@@ -97,10 +109,14 @@ runs:
         command: |
           echo "Setting program IDL authority..."
           anchor idl set-authority \
-            --program-id ${{ inputs.program-id }} \
-            --new-authority ${{ inputs.idl-authority }} \
-            --provider.cluster ${{ inputs.rpc-url }} \
+            --program-id "$PROGRAM_ID" \
+            --new-authority "$IDL_AUTHORITY" \
+            --provider.cluster "$RPC_URL" \
             --provider.wallet ./deploy-keypair.json || echo "Failed to set program IDL authority (this is ok if the authority is already set to squads for example)"
+      env:
+        PROGRAM_ID: ${{ inputs.program-id }}
+        IDL_AUTHORITY: ${{ inputs.idl-authority }}
+        RPC_URL: ${{ inputs.rpc-url }}
 
     - name: Cleanup
       if: always()

@@ -55,11 +55,17 @@ runs:
     - name: Debug Environment
       shell: bash
       run: |
-        echo "Network: ${{ inputs.network }}"
-        echo "Program: ${{ inputs.program }}"
-        echo "Program ID: ${{ inputs.program-id }}"
-        echo "Use Squads: ${{ inputs.use-squads }}"
-        echo "Has keypair: ${{ inputs.keypair != '' }}"
+        echo "Network: $NETWORK"
+        echo "Program: $PROGRAM"
+        echo "Program ID: $PROGRAM_ID"
+        echo "Use Squads: $USE_SQUADS"
+        echo "Has keypair: $HAS_KEYPAIR"
+      env:
+        NETWORK: ${{ inputs.network }}
+        PROGRAM: ${{ inputs.program }}
+        PROGRAM_ID: ${{ inputs.program-id }}
+        USE_SQUADS: ${{ inputs.use-squads }}
+        HAS_KEYPAIR: ${{ inputs.keypair != '' }}
 
     - name: Verify Build
       shell: bash
@@ -67,35 +73,45 @@ runs:
       run: |
         ARGS=""
 
-        if [ "${{ inputs.skip-build }}" = "true" ]; then
+        if [ "$SKIP_BUILD" = "true" ]; then
           ARGS="$ARGS --skip-build"
         fi
 
-        if [ "${{ inputs.skip-prompt }}" = "true" ]; then
+        if [ "$SKIP_PROMPT" = "true" ]; then
           ARGS="$ARGS --skip-prompt"
         fi
 
-        if [ -n "${{ inputs.mount-path }}" ]; then
-          ARGS="$ARGS --mount-path ${{ inputs.mount-path }}"
+        if [ -n "$MOUNT_PATH" ]; then
+          ARGS="$ARGS --mount-path $MOUNT_PATH"
         fi
 
-        if [ -n "${{ inputs.commit-hash }}" ]; then
-          ARGS="$ARGS --commit-hash ${{ inputs.commit-hash }}"
+        if [ -n "$COMMIT_HASH" ]; then
+          ARGS="$ARGS --commit-hash $COMMIT_HASH"
         fi
 
-        if [ "${{ inputs.network }}" = "mainnet" ]; then
+        if [ "$NETWORK" = "mainnet" ]; then
           ARGS="$ARGS --remote"
         fi
 
         solana-verify verify-from-repo \
-          --program-id ${{ inputs.program-id }} \
-          --url ${{ inputs.rpc-url }} \
-          --library-name ${{ inputs.program }} \
+          --program-id "$PROGRAM_ID" \
+          --url "$RPC_URL" \
+          --library-name "$PROGRAM" \
           --arch v3 \
           -k ./deploy-keypair.json \
           $ARGS \
-          ${{ inputs.repo-url }} \
+          "$REPO_URL" \
           -- --features production
+      env:
+        SKIP_BUILD: ${{ inputs.skip-build }}
+        SKIP_PROMPT: ${{ inputs.skip-prompt }}
+        MOUNT_PATH: ${{ inputs.mount-path }}
+        COMMIT_HASH: ${{ inputs.commit-hash }}
+        NETWORK: ${{ inputs.network }}
+        PROGRAM_ID: ${{ inputs.program-id }}
+        RPC_URL: ${{ inputs.rpc-url }}
+        PROGRAM: ${{ inputs.program }}
+        REPO_URL: ${{ inputs.repo-url }}
 
     - name: Export PDA Transaction
       id: export-pda
@@ -106,13 +122,13 @@ runs:
 
         # Get the last line which should be the base64 transaction
         TX=$(solana-verify export-pda-tx \
-          ${{ inputs.repo-url }} \
-          --program-id ${{ inputs.program-id }} \
-          --library-name ${{ inputs.program }} \
+          "$REPO_URL" \
+          --program-id "$PROGRAM_ID" \
+          --library-name "$PROGRAM" \
           --arch v3 \
-          --uploader ${{ inputs.vault-address }} \
-          --commit-hash ${{ inputs.commit-hash }} \
-          --url ${{ inputs.rpc-url }} \
+          --uploader "$VAULT_ADDRESS" \
+          --commit-hash "$COMMIT_HASH" \
+          --url "$RPC_URL" \
           --encoding base64 \
           -- --features production | tail -n 1)
 
@@ -124,6 +140,13 @@ runs:
         fi
 
         echo "tx=$TX" >> $GITHUB_OUTPUT
+      env:
+        REPO_URL: ${{ inputs.repo-url }}
+        PROGRAM_ID: ${{ inputs.program-id }}
+        PROGRAM: ${{ inputs.program }}
+        VAULT_ADDRESS: ${{ inputs.vault-address }}
+        COMMIT_HASH: ${{ inputs.commit-hash }}
+        RPC_URL: ${{ inputs.rpc-url }}
 
     - name: Cleanup keypair
       shell: bash

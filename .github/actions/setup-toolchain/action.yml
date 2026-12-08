@@ -35,11 +35,15 @@ runs:
         key: agave-${{ runner.os }}-${{ inputs.solana-cli-version }}
     - name: Install Agave CLI
       if: steps.cache-agave.outputs.cache-hit != 'true'
-      run: sh -c "$(curl -sSfL https://release.anza.xyz/v${{ inputs.solana-cli-version }}/install)"
+      run: sh -c "$(curl -sSfL "https://release.anza.xyz/v${SOLANA_CLI_VERSION}/install")"
       shell: bash
+      env:
+        SOLANA_CLI_VERSION: ${{ inputs.solana-cli-version }}
     - name: Install Anchor CLI
-      run: npm i -g @anchor-lang/cli@${{ inputs.anchor-version }}
+      run: npm i -g "@anchor-lang/cli@${ANCHOR_VERSION}"
       shell: bash
+      env:
+        ANCHOR_VERSION: ${{ inputs.anchor-version }}
     - name: Cache cargo-build-sbf
       uses: actions/cache@v4
       id: cache-cargo-build-sbf
@@ -48,8 +52,10 @@ runs:
         key: cargo-build-sbf-${{ runner.os }}-${{ inputs.cargo-build-sbf-version }}
     - name: Install cargo-build-sbf
       if: steps.cache-cargo-build-sbf.outputs.cache-hit != 'true'
-      run: cargo install cargo-build-sbf --version ${{ inputs.cargo-build-sbf-version }} --locked
+      run: cargo install cargo-build-sbf --version "$BUILD_SBF_VERSION" --locked
       shell: bash
+      env:
+        BUILD_SBF_VERSION: ${{ inputs.cargo-build-sbf-version }}
     # Later lines end up earlier on PATH, so the cargo-installed cargo-build-sbf wins over the copy Agave bundles.
     - name: Put the toolchain on PATH
       run: |
@@ -60,8 +66,11 @@ runs:
       run: |
         rustc --version
         solana --version
-        [ "$(anchor --version)" = "anchor-cli ${{ inputs.anchor-version }}" ] ||
-          { echo "anchor --version must print anchor-cli ${{ inputs.anchor-version }}"; exit 1; }
-        [ "$(cargo build-sbf --version | head -1)" = "cargo-build-sbf ${{ inputs.cargo-build-sbf-version }}" ] ||
-          { echo "cargo-build-sbf ${{ inputs.cargo-build-sbf-version }} must be the first cargo-build-sbf on PATH"; exit 1; }
+        [ "$(anchor --version)" = "anchor-cli $ANCHOR_VERSION" ] ||
+          { echo "anchor --version must print anchor-cli $ANCHOR_VERSION"; exit 1; }
+        [ "$(cargo build-sbf --version | head -1)" = "cargo-build-sbf $BUILD_SBF_VERSION" ] ||
+          { echo "cargo-build-sbf $BUILD_SBF_VERSION must be the first cargo-build-sbf on PATH"; exit 1; }
       shell: bash
+      env:
+        ANCHOR_VERSION: ${{ inputs.anchor-version }}
+        BUILD_SBF_VERSION: ${{ inputs.cargo-build-sbf-version }}

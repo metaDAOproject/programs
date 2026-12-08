@@ -36,11 +36,14 @@ runs:
       id: check-program
       shell: bash
       run: |
-        if solana program show ${{ inputs.program-id }} --url ${{ inputs.rpc-url }} 2>&1 | grep -q "Data Length:"; then
+        if solana program show "$PROGRAM_ID" --url "$RPC_URL" 2>&1 | grep -q "Data Length:"; then
           echo "exists=true" >> $GITHUB_OUTPUT
         else
           echo "exists=false" >> $GITHUB_OUTPUT
         fi
+      env:
+        PROGRAM_ID: ${{ inputs.program-id }}
+        RPC_URL: ${{ inputs.rpc-url }}
 
     - name: Deploy new program
       if: steps.check-program.outputs.exists == 'false'
@@ -51,10 +54,13 @@ runs:
         shell: bash
         command: |
           solana program deploy \
-            --url ${{ inputs.rpc-url }} \
+            --url "$RPC_URL" \
             --keypair ./deploy-keypair.json \
             --program-id ./program-keypair.json \
-            ./target/deploy/${{ inputs.program }}.so
+            "./target/deploy/${PROGRAM}.so"
+      env:
+        PROGRAM: ${{ inputs.program }}
+        RPC_URL: ${{ inputs.rpc-url }}
 
     - name: Upgrade existing program
       if: steps.check-program.outputs.exists == 'true'
@@ -64,14 +70,14 @@ runs:
         max_attempts: 3
         shell: bash
         command: |
-          echo "Debug: Buffer value is '${{ inputs.buffer }}'"
-          if [ -z "${{ inputs.buffer }}" ]; then
+          echo "Debug: Buffer value is '$BUFFER'"
+          if [ -z "$BUFFER" ]; then
             echo "Error: No buffer provided"
             exit 1
           fi
 
           # Upgrade program
-          solana program upgrade "${{ inputs.buffer }}" "${{ inputs.program-id }}" -k ./deploy-keypair.json -u "${{ inputs.rpc-url }}"
+          solana program upgrade "$BUFFER" "$PROGRAM_ID" -k ./deploy-keypair.json -u "$RPC_URL"
 
       env:
         BUFFER: ${{ inputs.buffer }}

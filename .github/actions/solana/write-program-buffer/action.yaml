@@ -42,7 +42,7 @@ runs:
         set +e  # Don't exit on error
 
         echo "Checking if program exists..."
-        solana program show ${{ inputs.program-id }} -u ${{ inputs.rpc-url }} > /dev/null 2>&1
+        solana program show "$PROGRAM_ID" -u "$RPC_URL" > /dev/null 2>&1
         EXIT_CODE=$?
 
         if [ $EXIT_CODE -eq 0 ]; then
@@ -54,6 +54,9 @@ runs:
         fi
 
         set -e  # Restore error checking
+      env:
+        PROGRAM_ID: ${{ inputs.program-id }}
+        RPC_URL: ${{ inputs.rpc-url }}
 
     - name: Write program buffer
       id: write-buffer
@@ -65,8 +68,8 @@ runs:
         command: |
           echo "Creating program buffer... (Attempt $RETRY_ATTEMPT of 3)"
           OUTPUT=$(solana program write-buffer \
-            ./target/deploy/${{ inputs.program }}.so \
-            --url ${{ inputs.rpc-url }} \
+            "./target/deploy/${PROGRAM}.so" \
+            --url "$RPC_URL" \
             --keypair ./deploy-keypair.json \
             2>&1)
 
@@ -88,6 +91,9 @@ runs:
 
           echo "Found buffer: $BUFFER"
           echo "buffer=$BUFFER" >> $GITHUB_OUTPUT
+      env:
+        PROGRAM: ${{ inputs.program }}
+        RPC_URL: ${{ inputs.rpc-url }}
 
     # We can not set authority and upgrade program in the same instruction so it needs to be here
     # The rent for the buffer will be returned to the local keypair though once the program gets deployed in squads. So its fine.
@@ -100,12 +106,15 @@ runs:
         max_attempts: 50
         shell: bash
         command: |
-          BUFFER="${{ steps.write-buffer.outputs.buffer }}"
-          echo "Transferring buffer authority for $BUFFER to ${{ inputs.buffer-authority-address }}"
-          solana program set-buffer-authority $BUFFER \
+          echo "Transferring buffer authority for $BUFFER to $BUFFER_AUTHORITY_ADDRESS"
+          solana program set-buffer-authority "$BUFFER" \
             --keypair ./deploy-keypair.json \
-            --new-buffer-authority ${{ inputs.buffer-authority-address }} \
-            --url ${{ inputs.rpc-url }}
+            --new-buffer-authority "$BUFFER_AUTHORITY_ADDRESS" \
+            --url "$RPC_URL"
+      env:
+        BUFFER: ${{ steps.write-buffer.outputs.buffer }}
+        BUFFER_AUTHORITY_ADDRESS: ${{ inputs.buffer-authority-address }}
+        RPC_URL: ${{ inputs.rpc-url }}
 
     - name: Cleanup
       if: always()

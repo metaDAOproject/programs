@@ -115,25 +115,35 @@ jobs:
           exit 1
 
       - name: Set deployment variables
+        env:
+          NETWORK: ${{ inputs.network }}
+          MAINNET_SOLANA_DEPLOY_URL: ${{ secrets.MAINNET_SOLANA_DEPLOY_URL }}
+          MAINNET_DEPLOYER_KEYPAIR: ${{ secrets.MAINNET_DEPLOYER_KEYPAIR }}
+          MAINNET_MULTISIG: ${{ secrets.MAINNET_MULTISIG }}
+          MAINNET_MULTISIG_VAULT: ${{ secrets.MAINNET_MULTISIG_VAULT }}
+          DEVNET_SOLANA_DEPLOY_URL: ${{ secrets.DEVNET_SOLANA_DEPLOY_URL }}
+          DEVNET_DEPLOYER_KEYPAIR: ${{ secrets.DEVNET_DEPLOYER_KEYPAIR }}
+          DEVNET_MULTISIG: ${{ secrets.DEVNET_MULTISIG }}
+          DEVNET_MULTISIG_VAULT: ${{ secrets.DEVNET_MULTISIG_VAULT }}
         run: |
           # Network specific variables
-          if [ "${{ inputs.network }}" = "mainnet" ]; then
+          if [ "$NETWORK" = "mainnet" ]; then
             echo "IS_MAINNET=true" >> $GITHUB_ENV
           else
             echo "IS_MAINNET=false" >> $GITHUB_ENV
           fi
 
           # Set URLs and Keys based on network
-          if [ "${{ inputs.network }}" = "mainnet" ]; then
-            echo "DEPLOY_URL=${{ secrets.MAINNET_SOLANA_DEPLOY_URL }}" >> $GITHUB_ENV
-            echo "DEPLOYER_KEYPAIR=${{ secrets.MAINNET_DEPLOYER_KEYPAIR }}" >> $GITHUB_ENV
-            echo "MULTISIG=${{ secrets.MAINNET_MULTISIG }}" >> $GITHUB_ENV
-            echo "MULTISIG_VAULT=${{ secrets.MAINNET_MULTISIG_VAULT }}" >> $GITHUB_ENV
+          if [ "$NETWORK" = "mainnet" ]; then
+            echo "DEPLOY_URL=$MAINNET_SOLANA_DEPLOY_URL" >> $GITHUB_ENV
+            echo "DEPLOYER_KEYPAIR=$MAINNET_DEPLOYER_KEYPAIR" >> $GITHUB_ENV
+            echo "MULTISIG=$MAINNET_MULTISIG" >> $GITHUB_ENV
+            echo "MULTISIG_VAULT=$MAINNET_MULTISIG_VAULT" >> $GITHUB_ENV
           else
-            echo "DEPLOY_URL=${{ secrets.DEVNET_SOLANA_DEPLOY_URL }}" >> $GITHUB_ENV
-            echo "DEPLOYER_KEYPAIR=${{ secrets.DEVNET_DEPLOYER_KEYPAIR }}" >> $GITHUB_ENV
-            echo "MULTISIG=${{ secrets.DEVNET_MULTISIG }}" >> $GITHUB_ENV
-            echo "MULTISIG_VAULT=${{ secrets.DEVNET_MULTISIG_VAULT }}" >> $GITHUB_ENV
+            echo "DEPLOY_URL=$DEVNET_SOLANA_DEPLOY_URL" >> $GITHUB_ENV
+            echo "DEPLOYER_KEYPAIR=$DEVNET_DEPLOYER_KEYPAIR" >> $GITHUB_ENV
+            echo "MULTISIG=$DEVNET_MULTISIG" >> $GITHUB_ENV
+            echo "MULTISIG_VAULT=$DEVNET_MULTISIG_VAULT" >> $GITHUB_ENV
           fi
 
       - uses: solana-developers/github-actions/extract-versions@860d4e7d3afc9f180f3c5016593a1e86e77eede4 # v0.2.5
@@ -149,8 +159,9 @@ jobs:
 
       - name: Set Program Variables from Anchor.toml
         if: steps.check-anchor.outputs.is_anchor == 'true'
+        env:
+          PROGRAM: ${{ inputs.program || 'transaction-example' }}
         run: |
-          PROGRAM="${{ inputs.program || 'transaction-example' }}"
           PROGRAM_NAME=${PROGRAM//-/_}
           echo "Looking for program ${PROGRAM_NAME} in Anchor.toml"
           cat ./Anchor.toml
@@ -163,9 +174,10 @@ jobs:
 
       - name: Set Program Variables from Cargo.toml
         if: steps.check-anchor.outputs.is_anchor == 'false'
+        env:
+          PROGRAM: ${{ inputs.program || 'transaction-example' }}
+          PROGRAM_ADDRESS_KEYPAIR: ${{ secrets.PROGRAM_ADDRESS_KEYPAIR }}
         run: |
-          PROGRAM="${{ inputs.program || 'transaction-example' }}"
-
           if [ -f "Cargo.toml" ]; then
             echo "Found Cargo.toml, contents:"
             cat Cargo.toml
@@ -189,8 +201,8 @@ jobs:
           echo "PROGRAM_NAME=${PROGRAM_NAME}" >> $GITHUB_ENV
 
           # Get program ID from keypair
-          if [ ! -z "${{ secrets.PROGRAM_ADDRESS_KEYPAIR }}" ]; then
-            echo "${{ secrets.PROGRAM_ADDRESS_KEYPAIR }}" > program-keypair.json
+          if [ ! -z "$PROGRAM_ADDRESS_KEYPAIR" ]; then
+            echo "$PROGRAM_ADDRESS_KEYPAIR" > program-keypair.json
             PROGRAM_ID=$(solana-keygen pubkey program-keypair.json)
             rm program-keypair.json
             echo "Program ID from keypair: $PROGRAM_ID"
@@ -201,26 +213,30 @@ jobs:
           fi
 
       - name: Extract Addresses from Keypairs
+        env:
+          NETWORK: ${{ inputs.network }}
+          MAINNET_DEPLOYER_KEYPAIR: ${{ secrets.MAINNET_DEPLOYER_KEYPAIR }}
+          DEVNET_DEPLOYER_KEYPAIR: ${{ secrets.DEVNET_DEPLOYER_KEYPAIR }}
         run: |
-          echo "Using network: ${{ inputs.network }}"
+          echo "Using network: $NETWORK"
 
           # Extract deployer addresses
-          if [ "${{ inputs.network }}" = "mainnet" ]; then
-            if [ -z "${{ secrets.MAINNET_DEPLOYER_KEYPAIR }}" ]; then
+          if [ "$NETWORK" = "mainnet" ]; then
+            if [ -z "$MAINNET_DEPLOYER_KEYPAIR" ]; then
               echo "Error: MAINNET_DEPLOYER_KEYPAIR is required"
               exit 1
             fi
-            echo "${{ secrets.MAINNET_DEPLOYER_KEYPAIR }}" > deployer-keypair.json
+            echo "$MAINNET_DEPLOYER_KEYPAIR" > deployer-keypair.json
             DEPLOYER_ADDRESS=$(solana-keygen pubkey deployer-keypair.json)
             echo "Extracted mainnet deployer address: $DEPLOYER_ADDRESS"
             echo "DEPLOYER_ADDRESS=$DEPLOYER_ADDRESS" >> $GITHUB_ENV
             rm deployer-keypair.json
           else
-            if [ -z "${{ secrets.DEVNET_DEPLOYER_KEYPAIR }}" ]; then
+            if [ -z "$DEVNET_DEPLOYER_KEYPAIR" ]; then
               echo "Error: DEVNET_DEPLOYER_KEYPAIR is required"
               exit 1
             fi
-            echo "${{ secrets.DEVNET_DEPLOYER_KEYPAIR }}" > deployer-keypair.json
+            echo "$DEVNET_DEPLOYER_KEYPAIR" > deployer-keypair.json
             DEPLOYER_ADDRESS=$(solana-keygen pubkey deployer-keypair.json)
             echo "Extracted devnet deployer address: $DEPLOYER_ADDRESS"
             echo "DEPLOYER_ADDRESS=$DEPLOYER_ADDRESS" >> $GITHUB_ENV
@@ -236,9 +252,11 @@ jobs:
 
       - name: Set Override Program ID
         if: inputs.override-program-id != ''
+        env:
+          OVERRIDE_PROGRAM_ID: ${{ inputs.override-program-id }}
         run: |
-          echo "Setting program ID override to: ${{ inputs.override-program-id }}"
-          echo "PROGRAM_ID=${{ inputs.override-program-id }}" >> $GITHUB_ENV
+          echo "Setting program ID override to: $OVERRIDE_PROGRAM_ID"
+          echo "PROGRAM_ID=$OVERRIDE_PROGRAM_ID" >> $GITHUB_ENV
 
       - name: Debug Initial Structure
         run: |
@@ -266,17 +284,19 @@ jobs:
       # Only the IDL is taken from this step; the binary that ships is the verified build below.
       - name: Build IDL
         if: steps.check-anchor.outputs.is_anchor == 'true'
+        env:
+          FEATURES: ${{ inputs.features }}
         run: |
-          FEATURES="${{ inputs.features }}"
           mkdir -p target/idl
-          anchor idl build -p ${{ env.PROGRAM_NAME }} -o target/idl/${{ env.PROGRAM_NAME }}.json -- ${FEATURES:+--features $FEATURES}
+          anchor idl build -p "$PROGRAM_NAME" -o "target/idl/${PROGRAM_NAME}.json" -- ${FEATURES:+--features $FEATURES}
 
       # The build image comes from [workspace.metadata.cli] in Cargo.toml; --arch v3 makes that image's cargo-build-sbf emit SBPFv3.
       - name: Build Verified
         id: build-verified
+        env:
+          FEATURES: ${{ inputs.features }}
         run: |
-          FEATURES="${{ inputs.features }}"
-          ./scripts/check-stack-frames.sh solana-verify build --library-name ${{ env.PROGRAM_NAME }} --arch v3 -- ${FEATURES:+--features $FEATURES}
+          ./scripts/check-stack-frames.sh solana-verify build --library-name "$PROGRAM_NAME" --arch v3 -- ${FEATURES:+--features $FEATURES}
 
       - name: Create local artifacts directory
         run: |
@@ -289,14 +309,14 @@ jobs:
           ls -la ./target/deploy/
 
           # Copy SO file
-          cp -v ./target/deploy/${{ env.PROGRAM_NAME }}.so build-artifacts/so/
+          cp -v "./target/deploy/${PROGRAM_NAME}.so" build-artifacts/so/
 
           # Check and copy IDL if it exists
-          if [ -f "./target/idl/${{ env.PROGRAM_NAME }}.json" ]; then
+          if [ -f "./target/idl/${PROGRAM_NAME}.json" ]; then
             echo "Found IDL file:"
             ls -la ./target/idl/
-            cp -v ./target/idl/${{ env.PROGRAM_NAME }}.json build-artifacts/idl/
-            echo "IDL file copied to: ./build-artifacts/idl/${{ env.PROGRAM_NAME }}.json"
+            cp -v "./target/idl/${PROGRAM_NAME}.json" build-artifacts/idl/
+            echo "IDL file copied to: ./build-artifacts/idl/${PROGRAM_NAME}.json"
           else
             echo "No IDL file found (this is expected for native programs)"
           fi
@@ -304,7 +324,7 @@ jobs:
           # Check copied files
           echo "Checking copied files:"
           ls -la build-artifacts/so/
-          if [ -f 'build-artifacts/idl/${{ env.PROGRAM_NAME }}.json' ]; then
+          if [ -f "build-artifacts/idl/${PROGRAM_NAME}.json" ]; then
               ls -la build-artifacts/idl/
           fi
 
@@ -312,9 +332,9 @@ jobs:
           chmod -R 777 build-artifacts/
 
           echo "Artifacts copied to project directory at:"
-          echo "SO file: ./build-artifacts/so/${{ env.PROGRAM_NAME }}.so"
-          if [ -f "build-artifacts/idl/${{ env.PROGRAM_NAME }}.json" ]; then
-            echo "IDL file: ./build-artifacts/idl/${{ env.PROGRAM_NAME }}.json"
+          echo "SO file: ./build-artifacts/so/${PROGRAM_NAME}.so"
+          if [ -f "build-artifacts/idl/${PROGRAM_NAME}.json" ]; then
+            echo "IDL file: ./build-artifacts/idl/${PROGRAM_NAME}.json"
           fi
 
       - name: Store so files
@@ -336,9 +356,9 @@ jobs:
       - name: Print Artifact Locations
         run: |
           echo "Artifacts stored locally at:"
-          echo "SO file: ./artifacts/build/${{ env.PROGRAM_NAME }}-so/target/deploy/${{ env.PROGRAM_NAME }}.so"
-          if [ -f "./target/idl/${{ env.PROGRAM_NAME }}.json" ]; then
-            echo "IDL file: ./artifacts/build/${{ env.PROGRAM_NAME }}-idl/target/idl/${{ env.PROGRAM_NAME }}.json"
+          echo "SO file: ./artifacts/build/${PROGRAM_NAME}-so/target/deploy/${PROGRAM_NAME}.so"
+          if [ -f "./target/idl/${PROGRAM_NAME}.json" ]; then
+            echo "IDL file: ./artifacts/build/${PROGRAM_NAME}-idl/target/idl/${PROGRAM_NAME}.json"
           fi
 
       - name: Write Program Buffer
