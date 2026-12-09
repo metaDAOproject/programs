@@ -3,8 +3,9 @@ use anchor_spl::token::Mint;
 use mint_governor::state::{MintAuthority, MintGovernor};
 
 use crate::{
-    CommonFields, OracleReader, PackageStatus, PerformancePackage, PerformancePackageCreatedEvent,
-    PerformancePackageError, RewardFunction, PERFORMANCE_PACKAGE_SEED,
+    CommonFields, LimitsParams, OracleReader, PackageStatus, PerformancePackage,
+    PerformancePackageCreatedEvent, PerformancePackageError, RewardFunction, WithdrawalPolicy,
+    PERFORMANCE_PACKAGE_SEED,
 };
 
 #[derive(AnchorSerialize, AnchorDeserialize, Clone)]
@@ -12,6 +13,8 @@ pub struct InitializePerformancePackageArgs {
     pub oracle_reader: OracleReader,
     pub reward_function: RewardFunction,
     pub min_unlock_timestamp: i64,
+    /// `None` creates the package uncapped
+    pub withdrawal_limits: Option<LimitsParams>,
 }
 
 #[event_cpi]
@@ -57,6 +60,17 @@ impl InitializePerformancePackage<'_> {
     pub fn validate(&self, args: &InitializePerformancePackageArgs) -> Result<()> {
         args.oracle_reader.validate()?;
         args.reward_function.validate()?;
+
+        if let Some(limits) = &args.withdrawal_limits {
+            limits.validate(Clock::get()?.unix_timestamp)?;
+
+            // Capped withdrawals are valued from the oracle reader's Dao
+            require!(
+                args.oracle_reader.futarchy_dao().is_some(),
+                PerformancePackageError::LimitsRequireFutarchyOracle
+            );
+        }
+
         Ok(())
     }
 
@@ -80,6 +94,10 @@ impl InitializePerformancePackage<'_> {
                 seq_num: 0,
                 create_key: ctx.accounts.create_key.key(),
                 bump: ctx.bumps.performance_package,
+                total_rewards_unlocked: 0,
+                withdrawal_policy: args
+                    .withdrawal_limits
+                    .map(|limits| WithdrawalPolicy::new(limits.into_limits(clock.unix_timestamp))),
             });
         let pp = &ctx.accounts.performance_package;
 
@@ -100,6 +118,7 @@ impl InitializePerformancePackage<'_> {
             reward_function: pp.reward_function.clone(),
             min_unlock_timestamp: pp.min_unlock_timestamp,
             pp_created_at_timestamp: pp.created_at_timestamp,
+            withdrawal_limits: pp.withdrawal_policy.map(|policy| policy.limits),
         });
 
         Ok(())

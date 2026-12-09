@@ -44,4 +44,28 @@ pub enum PerformancePackageError {
     MinDurationTooLarge,
     #[msg("Change request is stale: PP was recreated or the proposing party has changed")]
     StaleChangeRequest,
+    #[msg("Account has not been resized to the current layout")]
+    AccountNotMigrated,
+    #[msg("An invariant was violated.")]
+    InvariantViolated,
+    #[msg("Withdrawal limits must have non-zero caps, a future end, and a window of at least one second")]
+    InvalidWithdrawalLimits,
+    #[msg("Amount exceeds the withdrawable balance")]
+    InsufficientWithdrawableBalance,
+    #[msg("Token cap for the current window exceeded")]
+    TokenWindowLimitExceeded,
+    #[msg("Quote cap for the current window exceeded")]
+    QuoteWindowLimitExceeded,
+    #[msg("Oracle price observation is missing or zero")]
+    InvalidPriceObservation,
+    #[msg("Token withdrawals are disabled by the withdrawal mode")]
+    WithdrawTokensDisabled,
+    #[msg("Sell withdrawals are disabled by the withdrawal mode")]
+    WithdrawViaSellDisabled,
+    #[msg("Oracle Dao's base mint must be the package's mint")]
+    OracleMintMismatch,
+    #[msg("Withdrawal is valued above the recipient's maximum quote value")]
+    MaxQuoteValueExceeded,
+    #[msg("Withdrawal limits require a FutarchyTwap oracle reader")]
+    LimitsRequireFutarchyOracle,
 }

@@ -27,6 +27,9 @@ pub struct ExecuteChange<'info> {
 
 impl ExecuteChange<'_> {
     pub fn validate(&self) -> Result<()> {
+        PerformancePackage::assert_migrated(&self.performance_package.to_account_info())?;
+        ChangeRequest::assert_migrated(&self.change_request.to_account_info())?;
+
         let pp = &self.performance_package;
         let cr = &self.change_request;
         let executor = self.executor.key();
@@ -56,8 +59,11 @@ impl ExecuteChange<'_> {
             return Err(PerformancePackageError::StaleChangeRequest.into());
         }
 
-        // Config changes (oracle/reward function) can only happen when Locked
-        if cr.new_oracle_reader.is_some() || cr.new_reward_function.is_some() {
+        // Config changes (oracle, reward function, unlock terms) can only happen when Locked
+        if cr.new_oracle_reader.is_some()
+            || cr.new_reward_function.is_some()
+            || cr.new_unlock_terms.is_some()
+        {
             require!(
                 pp.status == PackageStatus::Locked,
                 PerformancePackageError::NotLocked
@@ -81,6 +87,7 @@ impl ExecuteChange<'_> {
         let pp = &mut ctx.accounts.performance_package;
         let cr = &ctx.accounts.change_request;
         let executor = ctx.accounts.executor.key();
+        let clock = Clock::get()?;
 
         // Apply all Some fields from change_request
         if let Some(new_recipient) = cr.new_recipient {
@@ -95,10 +102,21 @@ impl ExecuteChange<'_> {
             pp.reward_function = new_reward_function.clone();
         }
 
+        if let Some(new_unlock_terms) = cr.new_unlock_terms {
+            pp.min_unlock_timestamp = new_unlock_terms.min_unlock_timestamp;
+            pp.replace_withdrawal_policy(new_unlock_terms.limits, clock.unix_timestamp);
+        }
+
+        // Capped withdrawals are valued from the oracle reader's Dao, so active limits need a FutarchyTwap reader
+        if pp.active_policy(clock.unix_timestamp).is_some() {
+            require!(
+                pp.oracle_reader.futarchy_dao().is_some(),
+                PerformancePackageError::LimitsRequireFutarchyOracle
+            );
+        }
+
         // Increment seq_num for event tracking
         pp.seq_num += 1;
-
-        let clock = Clock::get()?;
 
         emit_cpi!(ChangeExecutedEvent {
             common: CommonFields {
@@ -113,6 +131,7 @@ impl ExecuteChange<'_> {
             new_reward_function: cr.new_reward_function.clone(),
             change_request: ctx.accounts.change_request.key(),
             pp_created_at_timestamp: pp.created_at_timestamp,
+            new_unlock_terms: cr.new_unlock_terms,
         });
 
         // The change_request account is closed automatically via the `close = rent_destination` constraint

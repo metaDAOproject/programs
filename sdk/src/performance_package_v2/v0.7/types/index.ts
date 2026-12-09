@@ -17,6 +17,20 @@ export type PerformancePackageV2PackageStatus =
   IdlTypes<PerformancePackageV2Program>["packageStatus"];
 export type PerformancePackageV2ThresholdTranche =
   IdlTypes<PerformancePackageV2Program>["thresholdTranche"];
+export type PerformancePackageV2WithdrawalPolicy =
+  IdlTypes<PerformancePackageV2Program>["withdrawalPolicy"];
+export type PerformancePackageV2WithdrawalLimits =
+  IdlTypes<PerformancePackageV2Program>["withdrawalLimits"];
+export type PerformancePackageV2WindowUsage =
+  IdlTypes<PerformancePackageV2Program>["windowUsage"];
+export type PerformancePackageV2WithdrawalMode =
+  IdlTypes<PerformancePackageV2Program>["withdrawalMode"];
+export type PerformancePackageV2LimitsParams =
+  IdlTypes<PerformancePackageV2Program>["limitsParams"];
+export type PerformancePackageV2UnlockTerms =
+  IdlTypes<PerformancePackageV2Program>["unlockTerms"];
+export type PerformancePackageV2CappedWithdrawal =
+  IdlTypes<PerformancePackageV2Program>["cappedWithdrawal"];
 
 // Event aliases are prefixed because several event names (UnlockStartedEvent,
 // UnlockCompletedEvent, ChangeProposedEvent, ChangeExecutedEvent) collide with
@@ -28,6 +42,10 @@ export type PerformancePackageV2UnlockStartedEvent =
   IdlEvents<PerformancePackageV2Program>["unlockStartedEvent"];
 export type PerformancePackageV2UnlockCompletedEvent =
   IdlEvents<PerformancePackageV2Program>["unlockCompletedEvent"];
+export type PerformancePackageV2TokensWithdrawnEvent =
+  IdlEvents<PerformancePackageV2Program>["tokensWithdrawnEvent"];
+export type PerformancePackageV2TokensSoldEvent =
+  IdlEvents<PerformancePackageV2Program>["tokensSoldEvent"];
 export type PerformancePackageV2AuthorityChangedEvent =
   IdlEvents<PerformancePackageV2Program>["authorityChangedEvent"];
 export type PerformancePackageV2ChangeProposedEvent =
@@ -40,6 +58,8 @@ export type PerformancePackageV2Event =
   | PerformancePackageV2CreatedEvent
   | PerformancePackageV2UnlockStartedEvent
   | PerformancePackageV2UnlockCompletedEvent
+  | PerformancePackageV2TokensWithdrawnEvent
+  | PerformancePackageV2TokensSoldEvent
   | PerformancePackageV2AuthorityChangedEvent
   | PerformancePackageV2ChangeProposedEvent
   | PerformancePackageV2ChangeExecutedEvent

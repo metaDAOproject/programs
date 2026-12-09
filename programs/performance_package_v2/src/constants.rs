@@ -7,3 +7,7 @@ pub const MAX_TRANCHES: usize = 10;
 
 #[constant]
 pub const MAX_MIN_DURATION: u32 = 60 * 60 * 24 * 365; // 365 days in seconds
+
+/// Scale of oracle prices: quote atoms per base atom, times 1e12
+#[constant]
+pub const PRICE_SCALE: u128 = 1_000_000_000_000u128;
