@@ -6,6 +6,7 @@ export * from "./gated_mint/index.js";
 export * from "./launchpad/index.js";
 export * from "./liquidation/index.js";
 export * from "./mint_governor/index.js";
+export * from "./otc_sale/index.js";
 export * from "./performance_package_v2/index.js";
 export * from "./price_based_performance_package/index.js";
 

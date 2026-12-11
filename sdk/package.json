@@ -16,6 +16,7 @@
     "./launchpad": "./dist/launchpad/index.js",
     "./liquidation": "./dist/liquidation/index.js",
     "./mint_governor": "./dist/mint_governor/index.js",
+    "./otc_sale": "./dist/otc_sale/index.js",
     "./performance_package_v2": "./dist/performance_package_v2/index.js",
     "./price_based_performance_package": "./dist/price_based_performance_package/index.js",
     "./shared_liquidity_manager": "./dist/shared_liquidity_manager/index.js",
@@ -28,6 +29,7 @@
     "./launchpad/*": "./dist/launchpad/*/index.js",
     "./liquidation/*": "./dist/liquidation/*/index.js",
     "./mint_governor/*": "./dist/mint_governor/*/index.js",
+    "./otc_sale/*": "./dist/otc_sale/*/index.js",
     "./performance_package_v2/*": "./dist/performance_package_v2/*/index.js",
     "./price_based_performance_package/*": "./dist/price_based_performance_package/*/index.js",
     "./shared_liquidity_manager/*": "./dist/shared_liquidity_manager/*/index.js"

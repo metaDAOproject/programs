@@ -16,5 +16,6 @@ cp "$IDL_DIR/launchpad_v7.json"                    "$TYPES_DIR/launchpad_v7.ts" 
 cp "$IDL_DIR/launchpad_v8.json"                    "$TYPES_DIR/launchpad_v8.ts"                    ./src/launchpad/v0.8/types/
 cp "$IDL_DIR/liquidation.json"                     "$TYPES_DIR/liquidation.ts"                     ./src/liquidation/v0.7/types/
 cp "$IDL_DIR/mint_governor.json"                   "$TYPES_DIR/mint_governor.ts"                   ./src/mint_governor/v0.7/types/
+cp "$IDL_DIR/otc_sale.json"                        "$TYPES_DIR/otc_sale.ts"                        ./src/otc_sale/v0.1/types/
 cp "$IDL_DIR/performance_package_v2.json"          "$TYPES_DIR/performance_package_v2.ts"          ./src/performance_package_v2/v0.7/types/
 cp "$IDL_DIR/price_based_performance_package.json" "$TYPES_DIR/price_based_performance_package.ts" ./src/price_based_performance_package/v0.6/types/
