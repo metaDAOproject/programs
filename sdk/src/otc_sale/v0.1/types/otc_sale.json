@@ -8,6 +8,95 @@
   },
   "instructions": [
     {
+      "name": "expire_sale",
+      "discriminator": [
+        155,
+        119,
+        216,
+        21,
+        137,
+        68,
+        67,
+        234
+      ],
+      "accounts": [
+        {
+          "name": "otc_sale",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  111,
+                  116,
+                  99,
+                  95,
+                  115,
+                  97,
+                  108,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "otc_sale.seller",
+                "account": "OtcSale"
+              },
+              {
+                "kind": "account",
+                "path": "otc_sale.base_mint",
+                "account": "OtcSale"
+              },
+              {
+                "kind": "account",
+                "path": "otc_sale.quote_mint",
+                "account": "OtcSale"
+              },
+              {
+                "kind": "account",
+                "path": "otc_sale.nonce",
+                "account": "OtcSale"
+              }
+            ]
+          }
+        },
+        {
+          "name": "event_authority",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  95,
+                  95,
+                  101,
+                  118,
+                  101,
+                  110,
+                  116,
+                  95,
+                  97,
+                  117,
+                  116,
+                  104,
+                  111,
+                  114,
+                  105,
+                  116,
+                  121
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "program"
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "initialize_sale",
       "discriminator": [
         208,
@@ -483,6 +572,19 @@
       ]
     },
     {
+      "name": "SaleExpiredEvent",
+      "discriminator": [
+        119,
+        153,
+        195,
+        98,
+        46,
+        16,
+        52,
+        65
+      ]
+    },
+    {
       "name": "SaleInitializedEvent",
       "discriminator": [
         145,
@@ -601,6 +703,11 @@
       "code": 6020,
       "name": "MinQuoteAmountUnreachable",
       "msg": "The whole escrow at this price raises less than the min quote amount"
+    },
+    {
+      "code": 6021,
+      "name": "MaxTwapWindowNotPassed",
+      "msg": "The max TWAP window has not passed"
     }
   ],
   "types": [
@@ -1298,6 +1405,26 @@
           {
             "name": "twap_end_aggregator",
             "type": "u128"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SaleExpiredEvent",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "common",
+            "type": {
+              "defined": {
+                "name": "CommonFields"
+              }
+            }
+          },
+          {
+            "name": "otc_sale",
+            "type": "pubkey"
           }
         ]
       }

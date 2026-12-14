@@ -57,4 +57,9 @@ pub mod otc_sale {
     pub fn lock_price(ctx: Context<LockPrice>, args: LockPriceArgs) -> Result<()> {
         LockPrice::handle(ctx, args)
     }
+
+    #[access_control(ctx.accounts.validate())]
+    pub fn expire_sale(ctx: Context<ExpireSale>) -> Result<()> {
+        ExpireSale::handle(ctx)
+    }
 }

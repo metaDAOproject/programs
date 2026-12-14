@@ -48,3 +48,9 @@ pub struct PriceLockedEvent {
     pub twap: u128,
     pub twap_end_aggregator: u128,
 }
+
+#[event]
+pub struct SaleExpiredEvent {
+    pub common: CommonFields,
+    pub otc_sale: Pubkey,
+}

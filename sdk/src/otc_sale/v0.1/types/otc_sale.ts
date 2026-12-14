@@ -14,6 +14,77 @@ export type OtcSale = {
   };
   instructions: [
     {
+      name: "expireSale";
+      discriminator: [155, 119, 216, 21, 137, 68, 67, 234];
+      accounts: [
+        {
+          name: "otcSale";
+          writable: true;
+          pda: {
+            seeds: [
+              {
+                kind: "const";
+                value: [111, 116, 99, 95, 115, 97, 108, 101];
+              },
+              {
+                kind: "account";
+                path: "otc_sale.seller";
+                account: "otcSale";
+              },
+              {
+                kind: "account";
+                path: "otc_sale.base_mint";
+                account: "otcSale";
+              },
+              {
+                kind: "account";
+                path: "otc_sale.quote_mint";
+                account: "otcSale";
+              },
+              {
+                kind: "account";
+                path: "otc_sale.nonce";
+                account: "otcSale";
+              },
+            ];
+          };
+        },
+        {
+          name: "eventAuthority";
+          pda: {
+            seeds: [
+              {
+                kind: "const";
+                value: [
+                  95,
+                  95,
+                  101,
+                  118,
+                  101,
+                  110,
+                  116,
+                  95,
+                  97,
+                  117,
+                  116,
+                  104,
+                  111,
+                  114,
+                  105,
+                  116,
+                  121,
+                ];
+              },
+            ];
+          };
+        },
+        {
+          name: "program";
+        },
+      ];
+      args: [];
+    },
+    {
       name: "initializeSale";
       discriminator: [208, 103, 34, 154, 179, 6, 125, 208];
       accounts: [
@@ -414,6 +485,10 @@ export type OtcSale = {
       discriminator: [8, 201, 109, 176, 111, 125, 186, 103];
     },
     {
+      name: "saleExpiredEvent";
+      discriminator: [119, 153, 195, 98, 46, 16, 52, 65];
+    },
+    {
       name: "saleInitializedEvent";
       discriminator: [145, 29, 255, 73, 246, 216, 89, 179];
     },
@@ -523,6 +598,11 @@ export type OtcSale = {
       code: 6020;
       name: "minQuoteAmountUnreachable";
       msg: "The whole escrow at this price raises less than the min quote amount";
+    },
+    {
+      code: 6021;
+      name: "maxTwapWindowNotPassed";
+      msg: "The max TWAP window has not passed";
     },
   ];
   types: [
@@ -1176,6 +1256,26 @@ export type OtcSale = {
           {
             name: "twapEndAggregator";
             type: "u128";
+          },
+        ];
+      };
+    },
+    {
+      name: "saleExpiredEvent";
+      type: {
+        kind: "struct";
+        fields: [
+          {
+            name: "common";
+            type: {
+              defined: {
+                name: "commonFields";
+              };
+            };
+          },
+          {
+            name: "otcSale";
+            type: "pubkey";
           },
         ];
       };

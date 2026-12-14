@@ -220,6 +220,12 @@ export class OtcSaleClient {
     });
   }
 
+  public expireSaleIx({ otcSale }: { otcSale: PublicKey }) {
+    return this.otcSaleProgram.methods.expireSale().accountsPartial({
+      otcSale,
+    });
+  }
+
   public getOtcSaleAddress({
     seller,
     baseMint,

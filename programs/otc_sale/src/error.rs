@@ -44,4 +44,6 @@ pub enum OtcSaleError {
     PriceTooHigh,
     #[msg("The whole escrow at this price raises less than the min quote amount")]
     MinQuoteAmountUnreachable,
+    #[msg("The max TWAP window has not passed")]
+    MaxTwapWindowNotPassed,
 }
