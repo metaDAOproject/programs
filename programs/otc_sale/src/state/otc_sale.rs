@@ -1,4 +1,5 @@
 use anchor_lang::prelude::*;
+use futarchy::{Dao, PoolState};
 
 pub const SEED_OTC_SALE: &[u8] = b"otc_sale";
 
@@ -81,4 +82,17 @@ pub enum SaleState {
     Succeeded,
     /// A minimum was missed, or no price was locked in time. Recipients are refunded.
     Failed,
+}
+
+/// Reads the running total of the DAO's spot oracle as of `now`. The time since the oracle's last update counts at its last observation.
+pub fn read_oracle(dao: &Dao, now: i64) -> u128 {
+    let oracle = match &dao.amm.state {
+        PoolState::Spot { spot } | PoolState::Futarchy { spot, .. } => &spot.oracle,
+    };
+
+    let seconds_since_update = now.saturating_sub(oracle.last_updated_timestamp).max(0) as u128;
+
+    oracle
+        .aggregator
+        .wrapping_add(oracle.last_observation.wrapping_mul(seconds_since_update))
 }

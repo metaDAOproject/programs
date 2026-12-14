@@ -16,3 +16,26 @@ impl CommonFields {
         }
     }
 }
+
+#[event]
+pub struct SaleInitializedEvent {
+    pub common: CommonFields,
+    pub otc_sale: Pubkey,
+    pub seller: Pubkey,
+    pub authority: Pubkey,
+    pub dao: Pubkey,
+    pub base_mint: Pubkey,
+    pub quote_mint: Pubkey,
+    pub nonce: u64,
+    pub min_base_amount: u64,
+    pub max_base_amount: u64,
+    pub min_quote_amount: u64,
+    pub min_premium_bps: i16,
+    pub min_price: u128,
+    pub min_twap_window_seconds: u32,
+    pub max_twap_window_seconds: u32,
+    pub funding_window_seconds: u32,
+    pub burn_unsold: bool,
+    pub twap_start_aggregator: u128,
+    pub pda_bump: u8,
+}

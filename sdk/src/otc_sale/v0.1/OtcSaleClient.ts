@@ -1,10 +1,24 @@
-import { AnchorProvider, Program } from "@anchor-lang/core";
+import { AnchorProvider, Program, utils } from "@anchor-lang/core";
 import BN from "bn.js";
-import { PublicKey } from "@solana/web3.js";
+import {
+  AccountInfo,
+  GetProgramAccountsFilter,
+  PublicKey,
+  SystemProgram,
+} from "@solana/web3.js";
+import {
+  ASSOCIATED_TOKEN_PROGRAM_ID,
+  getAssociatedTokenAddressSync,
+  TOKEN_PROGRAM_ID,
+} from "@solana/spl-token";
 import { OTC_SALE_V0_1_PROGRAM_ID } from "../../constants.js";
-import { OtcSaleProgram, OtcSaleIDL } from "./types/index.js";
+import { OtcSaleProgram, OtcSaleIDL, OtcSaleAccount } from "./types/index.js";
 import { getAllocationAddr, getOtcSaleAddr } from "./pda.js";
 import { getEventAuthorityAddr } from "../../pda.js";
+
+// Byte offsets of the fields a search filters on. They come straight after the version, so they are the same in every layout.
+const OTC_SALE_SELLER_OFFSET = 10;
+const OTC_SALE_BASE_MINT_OFFSET = 42;
 
 export type CreateOtcSaleClientParams = {
   provider: AnchorProvider;
@@ -38,6 +52,154 @@ export class OtcSaleClient {
 
   public getProgramId(): PublicKey {
     return this.programId;
+  }
+
+  public async fetchOtcSale(
+    otcSale: PublicKey,
+  ): Promise<OtcSaleAccount | null> {
+    return this.otcSaleProgram.account.otcSale.fetchNullable(otcSale);
+  }
+
+  public async deserializeOtcSale(
+    accountInfo: AccountInfo<Buffer>,
+  ): Promise<OtcSaleAccount> {
+    return this.otcSaleProgram.coder.accounts.decode(
+      "otcSale",
+      accountInfo.data,
+    );
+  }
+
+  public async getOtcSale({
+    seller,
+    baseMint,
+    quoteMint,
+    nonce,
+  }: {
+    seller: PublicKey;
+    baseMint: PublicKey;
+    quoteMint: PublicKey;
+    nonce: BN;
+  }): Promise<OtcSaleAccount | null> {
+    const otcSale = this.getOtcSaleAddress({
+      seller,
+      baseMint,
+      quoteMint,
+      nonce,
+    });
+    return this.fetchOtcSale(otcSale);
+  }
+
+  // Finds every sale by a seller, of a token, or both. With neither given, returns every sale.
+  public async getOtcSales({
+    seller,
+    baseMint,
+  }: {
+    seller?: PublicKey;
+    baseMint?: PublicKey;
+  } = {}): Promise<{ publicKey: PublicKey; account: OtcSaleAccount }[]> {
+    const filters: GetProgramAccountsFilter[] = [];
+
+    if (seller && baseMint) {
+      filters.push({
+        memcmp: {
+          offset: OTC_SALE_SELLER_OFFSET,
+          bytes: utils.bytes.bs58.encode(
+            Buffer.concat([seller.toBuffer(), baseMint.toBuffer()]),
+          ),
+        },
+      });
+    } else if (seller) {
+      filters.push({
+        memcmp: { offset: OTC_SALE_SELLER_OFFSET, bytes: seller.toBase58() },
+      });
+    } else if (baseMint) {
+      filters.push({
+        memcmp: {
+          offset: OTC_SALE_BASE_MINT_OFFSET,
+          bytes: baseMint.toBase58(),
+        },
+      });
+    }
+
+    return this.otcSaleProgram.account.otcSale.all(filters);
+  }
+
+  public initializeSaleIx({
+    nonce,
+    authority,
+    minBaseAmount,
+    maxBaseAmount,
+    minQuoteAmount,
+    minPremiumBps,
+    minPrice,
+    minTwapWindowSeconds,
+    maxTwapWindowSeconds,
+    fundingWindowSeconds,
+    burnUnsold,
+    seller,
+    dao,
+    baseMint,
+    quoteMint,
+    sellerBaseAccount,
+    payer = this.provider.publicKey,
+  }: {
+    nonce: BN;
+    authority: PublicKey;
+    minBaseAmount: BN;
+    maxBaseAmount: BN;
+    minQuoteAmount: BN;
+    minPremiumBps: number;
+    minPrice: BN;
+    minTwapWindowSeconds: number;
+    maxTwapWindowSeconds: number;
+    fundingWindowSeconds: number;
+    burnUnsold: boolean;
+    seller: PublicKey;
+    dao: PublicKey;
+    baseMint: PublicKey;
+    quoteMint: PublicKey;
+    sellerBaseAccount?: PublicKey;
+    payer?: PublicKey;
+  }) {
+    const otcSale = this.getOtcSaleAddress({
+      seller,
+      baseMint,
+      quoteMint,
+      nonce,
+    });
+
+    const resolvedSellerBaseAccount =
+      sellerBaseAccount ??
+      getAssociatedTokenAddressSync(baseMint, seller, true);
+
+    return this.otcSaleProgram.methods
+      .initializeSale({
+        nonce,
+        authority,
+        minBaseAmount,
+        maxBaseAmount,
+        minQuoteAmount,
+        minPremiumBps,
+        minPrice,
+        minTwapWindowSeconds,
+        maxTwapWindowSeconds,
+        fundingWindowSeconds,
+        burnUnsold,
+      })
+      .accountsPartial({
+        payer,
+        seller,
+        baseMint,
+        quoteMint,
+        dao,
+        sellerBaseAccount: resolvedSellerBaseAccount,
+        otcSale,
+        baseVault: getAssociatedTokenAddressSync(baseMint, otcSale, true),
+        quoteVault: getAssociatedTokenAddressSync(quoteMint, otcSale, true),
+        systemProgram: SystemProgram.programId,
+        tokenProgram: TOKEN_PROGRAM_ID,
+        associatedTokenProgram: ASSOCIATED_TOKEN_PROGRAM_ID,
+      });
   }
 
   public getOtcSaleAddress({

@@ -41,8 +41,15 @@ pub const MIN_TWAP_WINDOW_SECONDS: u32 = 24 * 60 * 60;
 pub const MAX_TWAP_WINDOW_SECONDS: u32 = 30 * 24 * 60 * 60;
 /// The highest `funding_window_seconds` a sale may set: 30 days.
 pub const MAX_FUNDING_WINDOW_SECONDS: u32 = 30 * 24 * 60 * 60;
+/// 100% in basis points.
+pub const MAX_BPS: i16 = 10_000;
 
 #[program]
 pub mod otc_sale {
     use super::*;
+
+    #[access_control(ctx.accounts.validate(&args))]
+    pub fn initialize_sale(ctx: Context<InitializeSale>, args: InitializeSaleArgs) -> Result<()> {
+        InitializeSale::handle(ctx, args)
+    }
 }

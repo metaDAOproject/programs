@@ -1,5 +1,6 @@
 import { OtcSaleClient } from "@metadaoproject/programs";
 import { LiteSVMProvider } from "../litesvm/index.js";
+import initializeSale from "./unit/initializeSale.test.js";
 
 export default function suite() {
   before(async function () {
@@ -8,4 +9,6 @@ export default function suite() {
       provider: provider as any,
     });
   });
+
+  describe("#initialize_sale", initializeSale);
 }

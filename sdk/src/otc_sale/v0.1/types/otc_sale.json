@@ -6,5 +6,1259 @@
     "spec": "0.1.0",
     "description": "Sells a block of a project's tokens to named buyers for USDC, at one price checked against the market's average."
   },
-  "instructions": []
+  "instructions": [
+    {
+      "name": "initialize_sale",
+      "discriminator": [
+        208,
+        103,
+        34,
+        154,
+        179,
+        6,
+        125,
+        208
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "seller",
+          "signer": true
+        },
+        {
+          "name": "base_mint",
+          "relations": [
+            "dao"
+          ]
+        },
+        {
+          "name": "quote_mint",
+          "address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "relations": [
+            "dao"
+          ]
+        },
+        {
+          "name": "dao",
+          "docs": [
+            "The futarchy DAO whose spot market prices the token."
+          ]
+        },
+        {
+          "name": "seller_base_account",
+          "writable": true
+        },
+        {
+          "name": "otc_sale",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  111,
+                  116,
+                  99,
+                  95,
+                  115,
+                  97,
+                  108,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "seller"
+              },
+              {
+                "kind": "account",
+                "path": "base_mint"
+              },
+              {
+                "kind": "account",
+                "path": "quote_mint"
+              },
+              {
+                "kind": "arg",
+                "path": "args.nonce"
+              }
+            ]
+          }
+        },
+        {
+          "name": "base_vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "otc_sale"
+              },
+              {
+                "kind": "const",
+                "value": [
+                  6,
+                  221,
+                  246,
+                  225,
+                  215,
+                  101,
+                  161,
+                  147,
+                  217,
+                  203,
+                  225,
+                  70,
+                  206,
+                  235,
+                  121,
+                  172,
+                  28,
+                  180,
+                  133,
+                  237,
+                  95,
+                  91,
+                  55,
+                  145,
+                  58,
+                  140,
+                  245,
+                  133,
+                  126,
+                  255,
+                  0,
+                  169
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "base_mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "quote_vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "otc_sale"
+              },
+              {
+                "kind": "const",
+                "value": [
+                  6,
+                  221,
+                  246,
+                  225,
+                  215,
+                  101,
+                  161,
+                  147,
+                  217,
+                  203,
+                  225,
+                  70,
+                  206,
+                  235,
+                  121,
+                  172,
+                  28,
+                  180,
+                  133,
+                  237,
+                  95,
+                  91,
+                  55,
+                  145,
+                  58,
+                  140,
+                  245,
+                  133,
+                  126,
+                  255,
+                  0,
+                  169
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "quote_mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "associated_token_program",
+          "address": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
+        },
+        {
+          "name": "event_authority",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  95,
+                  95,
+                  101,
+                  118,
+                  101,
+                  110,
+                  116,
+                  95,
+                  97,
+                  117,
+                  116,
+                  104,
+                  111,
+                  114,
+                  105,
+                  116,
+                  121
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "program"
+        }
+      ],
+      "args": [
+        {
+          "name": "args",
+          "type": {
+            "defined": {
+              "name": "InitializeSaleArgs"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "accounts": [
+    {
+      "name": "Dao",
+      "discriminator": [
+        163,
+        9,
+        47,
+        31,
+        52,
+        85,
+        197,
+        49
+      ]
+    },
+    {
+      "name": "OtcSale",
+      "discriminator": [
+        45,
+        228,
+        12,
+        153,
+        211,
+        225,
+        161,
+        160
+      ]
+    }
+  ],
+  "events": [
+    {
+      "name": "SaleInitializedEvent",
+      "discriminator": [
+        145,
+        29,
+        255,
+        73,
+        246,
+        216,
+        89,
+        179
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "code": 6000,
+      "name": "ZeroMaxBaseAmount",
+      "msg": "Max base amount must be above zero"
+    },
+    {
+      "code": 6001,
+      "name": "MinBaseAmountAboveMax",
+      "msg": "Min base amount cannot be above max base amount"
+    },
+    {
+      "code": 6002,
+      "name": "MinPremiumTooLow",
+      "msg": "Min premium cannot be below -10,000 basis points"
+    },
+    {
+      "code": 6003,
+      "name": "MinTwapWindowTooShort",
+      "msg": "Min TWAP window is shorter than the program allows"
+    },
+    {
+      "code": 6004,
+      "name": "MaxTwapWindowNotAboveMin",
+      "msg": "Max TWAP window must be longer than the min TWAP window"
+    },
+    {
+      "code": 6005,
+      "name": "MaxTwapWindowTooLong",
+      "msg": "Max TWAP window is longer than the program allows"
+    },
+    {
+      "code": 6006,
+      "name": "ZeroFundingWindow",
+      "msg": "Funding window must be above zero"
+    },
+    {
+      "code": 6007,
+      "name": "FundingWindowTooLong",
+      "msg": "Funding window is longer than the program allows"
+    },
+    {
+      "code": 6008,
+      "name": "InvalidQuoteMint",
+      "msg": "Quote mint must be USDC"
+    },
+    {
+      "code": 6009,
+      "name": "DaoMintMismatch",
+      "msg": "The DAO's mints are not the sale's mints"
+    }
+  ],
+  "types": [
+    {
+      "name": "CommonFields",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "slot",
+            "type": "u64"
+          },
+          {
+            "name": "unix_timestamp",
+            "type": "i64"
+          },
+          {
+            "name": "otc_sale_seq_num",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Dao",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "amm",
+            "docs": [
+              "Embedded FutarchyAmm - 1:1 relationship"
+            ],
+            "type": {
+              "defined": {
+                "name": "FutarchyAmm"
+              }
+            }
+          },
+          {
+            "name": "nonce",
+            "docs": [
+              "`nonce` + `dao_creator` are PDA seeds"
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "dao_creator",
+            "type": "pubkey"
+          },
+          {
+            "name": "pda_bump",
+            "type": "u8"
+          },
+          {
+            "name": "squads_multisig",
+            "type": "pubkey"
+          },
+          {
+            "name": "squads_multisig_vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "base_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "quote_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "proposal_count",
+            "type": "u32"
+          },
+          {
+            "name": "pass_threshold_bps",
+            "type": "u16"
+          },
+          {
+            "name": "seconds_per_proposal",
+            "type": "u32"
+          },
+          {
+            "name": "twap_initial_observation",
+            "docs": [
+              "For manipulation-resistance the TWAP is a time-weighted average observation,",
+              "where observation tries to approximate price but can only move by",
+              "`twap_max_observation_change_per_update` per update. Because it can only move",
+              "a little bit per update, you need to check that it has a good initial observation.",
+              "Otherwise, an attacker could create a very high initial observation in the pass",
+              "market and a very low one in the fail market to force the proposal to pass.",
+              "",
+              "We recommend setting an initial observation around the spot price of the token,",
+              "and max observation change per update around 2% the spot price of the token.",
+              "For example, if the spot price of META is $400, we'd recommend setting an initial",
+              "observation of 400 (converted into the AMM prices) and a max observation change per",
+              "update of 8 (also converted into the AMM prices). Observations can be updated once",
+              "a minute, so 2% allows the proposal market to reach double the spot price or 0",
+              "in 50 minutes."
+            ],
+            "type": "u128"
+          },
+          {
+            "name": "twap_max_observation_change_per_update",
+            "type": "u128"
+          },
+          {
+            "name": "twap_start_delay_seconds",
+            "docs": [
+              "Forces TWAP calculation to start after `twap_start_delay_seconds` seconds"
+            ],
+            "type": "u32"
+          },
+          {
+            "name": "min_quote_futarchic_liquidity",
+            "docs": [
+              "As an anti-spam measure and to help liquidity, you need to lock up some liquidity",
+              "in both futarchic markets in order to create a proposal.",
+              "",
+              "For example, for META, we can use a `min_quote_futarchic_liquidity` of",
+              "5000 * 1_000_000 (5000 USDC) and a `min_base_futarchic_liquidity` of",
+              "10 * 1_000_000_000 (10 META)."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "min_base_futarchic_liquidity",
+            "type": "u64"
+          },
+          {
+            "name": "base_to_stake",
+            "docs": [
+              "Minimum amount of base tokens that must be staked to launch a proposal"
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "seq_num",
+            "type": "u64"
+          },
+          {
+            "name": "initial_spending_limit",
+            "docs": [
+              "The authoritative record of what the Squads spending limit should be.",
+              "`None` = no limit. Kept in sync with the Squads-side account by",
+              "`sync_spending_limit`. (Named for its original init-only role)"
+            ],
+            "type": {
+              "option": {
+                "defined": {
+                  "name": "InitialSpendingLimit"
+                }
+              }
+            }
+          },
+          {
+            "name": "team_sponsored_pass_threshold_bps",
+            "docs": [
+              "The percentage, in basis points, the pass price needs to be above the",
+              "fail price in order for the proposal to pass for team-sponsored proposals.",
+              "",
+              "Can be negative to allow for team-sponsored proposals to pass by default."
+            ],
+            "type": "i16"
+          },
+          {
+            "name": "team_address",
+            "type": "pubkey"
+          },
+          {
+            "name": "optimistic_proposal",
+            "docs": [
+              "Deprecated in favor of typed proposals"
+            ],
+            "type": {
+              "option": {
+                "defined": {
+                  "name": "OptimisticProposal"
+                }
+              }
+            }
+          },
+          {
+            "name": "is_optimistic_governance_enabled",
+            "docs": [
+              "Deprecated in favor of typed proposals"
+            ],
+            "type": "bool"
+          },
+          {
+            "name": "liquidator",
+            "docs": [
+              "`Some` means the DAO has been liquidated, and holds who runs the estate.",
+              "Set once by `finalize_proposal` the moment a hostile liquidation",
+              "passes, never cleared."
+            ],
+            "type": {
+              "option": "pubkey"
+            }
+          },
+          {
+            "name": "last_failed_takeover_at",
+            "docs": [
+              "Unix time of the last failed hostile takeover. 0 = never."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "last_failed_liquidation_at",
+            "docs": [
+              "Unix time of the last failed hostile liquidation. 0 = never."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "spending_limit_dirty",
+            "docs": [
+              "Set by every write to the spending-limit record (`initial_spending_limit`),",
+              "consumed by `sync_spending_limit`."
+            ],
+            "type": "bool"
+          },
+          {
+            "name": "last_buyback_finalized_at",
+            "docs": [
+              "Unix time of the last buyback finalization. 0 = never."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "typed_proposals_enabled",
+            "docs": [
+              "Whether the DAO runs on the mini-instructions catalog. Never turns off."
+            ],
+            "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "name": "FutarchyAmm",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "state",
+            "type": {
+              "defined": {
+                "name": "PoolState"
+              }
+            }
+          },
+          {
+            "name": "total_liquidity",
+            "type": "u128"
+          },
+          {
+            "name": "base_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "quote_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "amm_base_vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "amm_quote_vault",
+            "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "InitialSpendingLimit",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "amount_per_month",
+            "type": "u64"
+          },
+          {
+            "name": "members",
+            "type": {
+              "vec": "pubkey"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "InitializeSaleArgs",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "nonce",
+            "type": "u64"
+          },
+          {
+            "name": "authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "min_base_amount",
+            "type": "u64"
+          },
+          {
+            "name": "max_base_amount",
+            "type": "u64"
+          },
+          {
+            "name": "min_quote_amount",
+            "type": "u64"
+          },
+          {
+            "name": "min_premium_bps",
+            "type": "i16"
+          },
+          {
+            "name": "min_price",
+            "type": "u128"
+          },
+          {
+            "name": "min_twap_window_seconds",
+            "type": "u32"
+          },
+          {
+            "name": "max_twap_window_seconds",
+            "type": "u32"
+          },
+          {
+            "name": "funding_window_seconds",
+            "type": "u32"
+          },
+          {
+            "name": "burn_unsold",
+            "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "name": "OptimisticProposal",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "squads_proposal",
+            "docs": [
+              "The squads proposal currently enqueued for execution if not challenged by a new proposal."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "enqueued_timestamp",
+            "docs": [
+              "The timestamp when the active optimistic squads proposal was enqueued."
+            ],
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "OtcSale",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "version",
+            "docs": [
+              "Layout version of this account. 0 for the layout below."
+            ],
+            "type": "u16"
+          },
+          {
+            "name": "seller",
+            "docs": [
+              "Escrowed the tokens. Raised USDC and returned tokens go to this address's token accounts."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "base_mint",
+            "docs": [
+              "The token being sold."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "quote_mint",
+            "docs": [
+              "USDC."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "dao",
+            "docs": [
+              "The futarchy DAO whose spot market prices the token."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "authority",
+            "docs": [
+              "May lock the price and set allocations."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "nonce",
+            "docs": [
+              "Lets one seller run several sales of the same pair of mints."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "pda_bump",
+            "docs": [
+              "PDA bump seed."
+            ],
+            "type": "u8"
+          },
+          {
+            "name": "min_base_amount",
+            "docs": [
+              "Fewest tokens sold that count as a success. Zero switches the limit off."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "max_base_amount",
+            "docs": [
+              "Tokens in escrow, and the most that can be sold."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "min_quote_amount",
+            "docs": [
+              "Smallest raise that counts as a success. Zero switches the limit off."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "min_premium_bps",
+            "docs": [
+              "How far above the TWAP the price must be. A negative value allows a price below the TWAP."
+            ],
+            "type": "i16"
+          },
+          {
+            "name": "min_price",
+            "docs": [
+              "The lowest price that can be locked, whatever the TWAP says. Zero switches it off."
+            ],
+            "type": "u128"
+          },
+          {
+            "name": "min_twap_window_seconds",
+            "docs": [
+              "Shortest the TWAP window may run before a price can be locked."
+            ],
+            "type": "u32"
+          },
+          {
+            "name": "max_twap_window_seconds",
+            "docs": [
+              "Longest the TWAP window may run. Past it with no price, the sale can be expired."
+            ],
+            "type": "u32"
+          },
+          {
+            "name": "funding_window_seconds",
+            "docs": [
+              "How long funding stays open after the price is locked."
+            ],
+            "type": "u32"
+          },
+          {
+            "name": "burn_unsold",
+            "docs": [
+              "Whether unsold tokens are burned. When false they go back to the seller."
+            ],
+            "type": "bool"
+          },
+          {
+            "name": "created_at_timestamp",
+            "docs": [
+              "When the sale was initialized. The TWAP window opens here."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "twap_start_aggregator",
+            "docs": [
+              "The oracle reading taken at initialization."
+            ],
+            "type": "u128"
+          },
+          {
+            "name": "price",
+            "docs": [
+              "The locked price. Zero until the price is locked."
+            ],
+            "type": "u128"
+          },
+          {
+            "name": "price_locked_at_timestamp",
+            "docs": [
+              "When the price was locked. Zero until then. The funding window opens here."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "twap_end_aggregator",
+            "docs": [
+              "The oracle reading taken at the price lock. Zero until then."
+            ],
+            "type": "u128"
+          },
+          {
+            "name": "total_base_allocated",
+            "docs": [
+              "Sum of every allocation's `base_amount`."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "total_quote_funded",
+            "docs": [
+              "Sum of every allocation's `quote_funded`."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "total_base_sold",
+            "docs": [
+              "Sum of the tokens every allocation has bought."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "state",
+            "docs": [
+              "Where the sale is in its lifecycle."
+            ],
+            "type": {
+              "defined": {
+                "name": "SaleState"
+              }
+            }
+          },
+          {
+            "name": "is_seller_settled",
+            "docs": [
+              "Whether the seller has been paid out."
+            ],
+            "type": "bool"
+          },
+          {
+            "name": "seq_num",
+            "docs": [
+              "Event sequence number, for indexers."
+            ],
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Pool",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "oracle",
+            "type": {
+              "defined": {
+                "name": "TwapOracle"
+              }
+            }
+          },
+          {
+            "name": "quote_reserves",
+            "type": "u64"
+          },
+          {
+            "name": "base_reserves",
+            "type": "u64"
+          },
+          {
+            "name": "quote_protocol_fee_balance",
+            "type": "u64"
+          },
+          {
+            "name": "base_protocol_fee_balance",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PoolState",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Spot",
+            "fields": [
+              {
+                "name": "spot",
+                "type": {
+                  "defined": {
+                    "name": "Pool"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "name": "Futarchy",
+            "fields": [
+              {
+                "name": "spot",
+                "type": {
+                  "defined": {
+                    "name": "Pool"
+                  }
+                }
+              },
+              {
+                "name": "pass",
+                "type": {
+                  "defined": {
+                    "name": "Pool"
+                  }
+                }
+              },
+              {
+                "name": "fail",
+                "type": {
+                  "defined": {
+                    "name": "Pool"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "SaleInitializedEvent",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "common",
+            "type": {
+              "defined": {
+                "name": "CommonFields"
+              }
+            }
+          },
+          {
+            "name": "otc_sale",
+            "type": "pubkey"
+          },
+          {
+            "name": "seller",
+            "type": "pubkey"
+          },
+          {
+            "name": "authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "dao",
+            "type": "pubkey"
+          },
+          {
+            "name": "base_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "quote_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "nonce",
+            "type": "u64"
+          },
+          {
+            "name": "min_base_amount",
+            "type": "u64"
+          },
+          {
+            "name": "max_base_amount",
+            "type": "u64"
+          },
+          {
+            "name": "min_quote_amount",
+            "type": "u64"
+          },
+          {
+            "name": "min_premium_bps",
+            "type": "i16"
+          },
+          {
+            "name": "min_price",
+            "type": "u128"
+          },
+          {
+            "name": "min_twap_window_seconds",
+            "type": "u32"
+          },
+          {
+            "name": "max_twap_window_seconds",
+            "type": "u32"
+          },
+          {
+            "name": "funding_window_seconds",
+            "type": "u32"
+          },
+          {
+            "name": "burn_unsold",
+            "type": "bool"
+          },
+          {
+            "name": "twap_start_aggregator",
+            "type": "u128"
+          },
+          {
+            "name": "pda_bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SaleState",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "AwaitingPrice"
+          },
+          {
+            "name": "Open"
+          },
+          {
+            "name": "Succeeded"
+          },
+          {
+            "name": "Failed"
+          }
+        ]
+      }
+    },
+    {
+      "name": "TwapOracle",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "aggregator",
+            "docs": [
+              "Running sum of seconds_since_last_update * last_observation.",
+              "",
+              "Assuming latest observations are as big as possible (u64::MAX * 1e12),",
+              "we can store 18 million seconds worth of observations, which turns out to",
+              "be ~213 days.",
+              "",
+              "Assuming that latest observations are 100x smaller than they could theoretically",
+              "be, we can store ~57 years worth of them. Even this is a very",
+              "very conservative assumption - META/USDC prices should be between 1e9 and",
+              "1e15, which would overflow after 1e15 years.",
+              "",
+              "So in the case of an overflow, the aggregator rolls back to 0. It's the",
+              "client's responsibility to sanity check the assets or to handle an",
+              "aggregator at T2 being smaller than an aggregator at T1."
+            ],
+            "type": "u128"
+          },
+          {
+            "name": "last_updated_timestamp",
+            "type": "i64"
+          },
+          {
+            "name": "created_at_timestamp",
+            "type": "i64"
+          },
+          {
+            "name": "last_price",
+            "docs": [
+              "A price is the number of quote units per base unit multiplied by 1e12.",
+              "You cannot simply divide by 1e12 to get a price you can display in the UI",
+              "because the base and quote decimals may be different. Instead, do:",
+              "ui_price = (price * (10**(base_decimals - quote_decimals))) / 1e12"
+            ],
+            "type": "u128"
+          },
+          {
+            "name": "last_observation",
+            "docs": [
+              "If we did a raw TWAP over prices, someone could push the TWAP heavily with",
+              "a few extremely large outliers. So we use observations, which can only move",
+              "by `max_observation_change_per_update` per update."
+            ],
+            "type": "u128"
+          },
+          {
+            "name": "max_observation_change_per_update",
+            "docs": [
+              "The most that an observation can change per update."
+            ],
+            "type": "u128"
+          },
+          {
+            "name": "initial_observation",
+            "docs": [
+              "What the initial `latest_observation` is set to."
+            ],
+            "type": "u128"
+          },
+          {
+            "name": "start_delay_seconds",
+            "docs": [
+              "Number of seconds after amm.created_at_slot to start recording TWAP"
+            ],
+            "type": "u32"
+          }
+        ]
+      }
+    }
+  ]
 }
