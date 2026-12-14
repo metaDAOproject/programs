@@ -66,6 +66,8 @@ pub struct OtcSale {
     pub total_quote_funded: u64,
     /// Sum of the tokens every allocation has bought.
     pub total_base_sold: u64,
+    /// How many allocation accounts the sale has.
+    pub num_allocations: u32,
     /// Where the sale is in its lifecycle.
     pub state: SaleState,
     /// Whether the seller has been paid out.

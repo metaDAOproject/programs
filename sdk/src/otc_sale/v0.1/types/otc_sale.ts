@@ -1185,6 +1185,10 @@ export type OtcSale = {
             type: "u64";
           },
           {
+            name: "numAllocations";
+            type: "u32";
+          },
+          {
             name: "pdaBump";
             type: "u8";
           },
@@ -1720,6 +1724,11 @@ export type OtcSale = {
             name: "totalBaseSold";
             docs: ["Sum of the tokens every allocation has bought."];
             type: "u64";
+          },
+          {
+            name: "numAllocations";
+            docs: ["How many allocation accounts the sale has."];
+            type: "u32";
           },
           {
             name: "state";

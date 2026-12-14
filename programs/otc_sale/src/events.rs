@@ -66,6 +66,7 @@ pub struct AllocationSetEvent {
     pub base_amount: u64,
     pub total_base_allocated: u64,
     pub total_base_sold: u64,
+    pub num_allocations: u32,
     pub pda_bump: u8,
 }
 

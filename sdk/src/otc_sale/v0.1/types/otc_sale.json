@@ -1416,6 +1416,10 @@
             "type": "u64"
           },
           {
+            "name": "num_allocations",
+            "type": "u32"
+          },
+          {
             "name": "pda_bump",
             "type": "u8"
           }
@@ -1989,6 +1993,13 @@
               "Sum of the tokens every allocation has bought."
             ],
             "type": "u64"
+          },
+          {
+            "name": "num_allocations",
+            "docs": [
+              "How many allocation accounts the sale has."
+            ],
+            "type": "u32"
           },
           {
             "name": "state",

@@ -176,6 +176,7 @@ impl InitializeSale<'_> {
             total_base_allocated: 0,
             total_quote_funded: 0,
             total_base_sold: 0,
+            num_allocations: 0,
             state: SaleState::AwaitingPrice,
             is_seller_settled: false,
             seq_num: 0,

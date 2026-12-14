@@ -102,6 +102,7 @@ impl SetAllocation<'_> {
                 is_settled: false,
                 pda_bump: ctx.bumps.allocation,
             });
+            otc_sale.num_allocations += 1;
         }
 
         // The tokens bought are capped at the allocation's size, so a new size can change them.
@@ -122,6 +123,7 @@ impl SetAllocation<'_> {
 
         if args.base_amount == 0 {
             allocation.close(ctx.accounts.payer.to_account_info())?;
+            otc_sale.num_allocations -= 1;
         }
 
         otc_sale.seq_num += 1;
@@ -134,6 +136,7 @@ impl SetAllocation<'_> {
             base_amount: args.base_amount,
             total_base_allocated: otc_sale.total_base_allocated,
             total_base_sold: otc_sale.total_base_sold,
+            num_allocations: otc_sale.num_allocations,
             pda_bump: ctx.bumps.allocation,
         });
 

@@ -114,6 +114,7 @@ export default function suite() {
     assert.equal(storedSale.totalBaseAllocated.toString(), "0");
     assert.equal(storedSale.totalQuoteFunded.toString(), "0");
     assert.equal(storedSale.totalBaseSold.toString(), "0");
+    assert.equal(storedSale.numAllocations, 0);
     assert.isDefined(storedSale.state.awaitingPrice);
     assert.equal(storedSale.isSellerSettled, false);
     assert.equal(storedSale.seqNum.toString(), "0");
@@ -333,7 +334,7 @@ export default function suite() {
     const account = await this.banksClient.getAccount(otcSale);
     const data = Buffer.from(account.data);
 
-    assert.equal(data.length, 332);
+    assert.equal(data.length, 336);
     assert.equal(data.readUInt16LE(8), 0);
     assert.ok(new PublicKey(data.subarray(10, 42)).equals(seller.publicKey));
     assert.ok(new PublicKey(data.subarray(42, 74)).equals(baseMint));

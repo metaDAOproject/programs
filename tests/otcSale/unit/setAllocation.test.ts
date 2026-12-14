@@ -84,6 +84,7 @@ export default function suite() {
     );
     assert.equal(storedSale.totalQuoteFunded.toString(), "0");
     assert.equal(storedSale.totalBaseSold.toString(), "0");
+    assert.equal(storedSale.numAllocations, 1);
     assert.equal(storedSale.seqNum.toString(), "2");
   });
 
@@ -117,6 +118,7 @@ export default function suite() {
       shrunkAmount.toString(),
     );
     assert.equal(saleAfterShrink.totalBaseSold.toString(), "0");
+    assert.equal(saleAfterShrink.numAllocations, 1);
     assert.equal(saleAfterShrink.seqNum.toString(), "4");
   });
 
@@ -210,6 +212,7 @@ export default function suite() {
 
     const storedSale = await otcSaleClient.fetchOtcSale(otcSale);
     assert.equal(storedSale.totalBaseAllocated.toString(), "0");
+    assert.equal(storedSale.numAllocations, 0);
     assert.equal(storedSale.seqNum.toString(), "3");
   });
 
@@ -231,6 +234,7 @@ export default function suite() {
       storedSale.totalBaseAllocated.toString(),
       baseAmount.toString(),
     );
+    assert.equal(storedSale.numAllocations, 1);
   });
 
   it("leaves no account behind when a recipient without an allocation is set to zero", async function () {
@@ -241,6 +245,7 @@ export default function suite() {
 
     const storedSale = await otcSaleClient.fetchOtcSale(otcSale);
     assert.equal(storedSale.totalBaseAllocated.toString(), "0");
+    assert.equal(storedSale.numAllocations, 0);
     assert.equal(storedSale.seqNum.toString(), "2");
   });
 
@@ -273,6 +278,7 @@ export default function suite() {
       storedSale.totalBaseAllocated.toString(),
       SALE_TERMS.maxBaseAmount.toString(),
     );
+    assert.equal(storedSale.numAllocations, 2);
   });
 
   it("keeps the tokens sold equal to the sum of the tokens bought when a token atom costs less than a USDC atom", async function () {
