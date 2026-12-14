@@ -384,6 +384,35 @@ export class OtcSaleClient {
     });
   }
 
+  public claimIx({
+    otcSale,
+    recipient,
+    baseMint,
+    payer = this.provider.publicKey,
+  }: {
+    otcSale: PublicKey;
+    recipient: PublicKey;
+    baseMint: PublicKey;
+    payer?: PublicKey;
+  }) {
+    return this.otcSaleProgram.methods.claim().accountsPartial({
+      payer,
+      otcSale,
+      allocation: this.getAllocationAddress({ otcSale, recipient }),
+      recipient,
+      baseMint,
+      baseVault: getAssociatedTokenAddressSync(baseMint, otcSale, true),
+      recipientBaseAccount: getAssociatedTokenAddressSync(
+        baseMint,
+        recipient,
+        true,
+      ),
+      systemProgram: SystemProgram.programId,
+      tokenProgram: TOKEN_PROGRAM_ID,
+      associatedTokenProgram: ASSOCIATED_TOKEN_PROGRAM_ID,
+    });
+  }
+
   public getOtcSaleAddress({
     seller,
     baseMint,

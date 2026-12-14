@@ -91,3 +91,12 @@ pub struct SaleFinalizedEvent {
     pub total_base_sold: u64,
     pub total_quote_funded: u64,
 }
+
+#[event]
+pub struct AllocationClaimedEvent {
+    pub common: CommonFields,
+    pub otc_sale: Pubkey,
+    pub allocation: Pubkey,
+    pub recipient: Pubkey,
+    pub base_amount: u64,
+}

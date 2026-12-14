@@ -62,4 +62,12 @@ pub enum OtcSaleError {
     QuoteAmountAboveOwed,
     #[msg("The funding deadline has not been reached")]
     FundingDeadlineNotReached,
+    #[msg("The base mint is not the sale's base mint")]
+    InvalidBaseMint,
+    #[msg("The recipient is not the allocation's recipient")]
+    InvalidRecipient,
+    #[msg("The sale has not succeeded")]
+    SaleNotSucceeded,
+    #[msg("The allocation is already settled")]
+    AllocationAlreadySettled,
 }

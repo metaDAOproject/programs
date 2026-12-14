@@ -77,4 +77,9 @@ pub mod otc_sale {
     pub fn finalize_sale(ctx: Context<FinalizeSale>) -> Result<()> {
         FinalizeSale::handle(ctx)
     }
+
+    #[access_control(ctx.accounts.validate())]
+    pub fn claim(ctx: Context<Claim>) -> Result<()> {
+        Claim::handle(ctx)
+    }
 }

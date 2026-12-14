@@ -1,4 +1,9 @@
-import { ComputeBudgetProgram, Keypair, PublicKey } from "@solana/web3.js";
+import {
+  ComputeBudgetProgram,
+  Keypair,
+  PublicKey,
+  SystemProgram,
+} from "@solana/web3.js";
 import {
   MAINNET_USDC,
   OtcSaleAccount,
@@ -193,4 +198,18 @@ export async function giveUsdc(
 ) {
   await ctx.createTokenAccount(MAINNET_USDC, owner);
   await ctx.transfer(MAINNET_USDC, ctx.payer, owner, amount);
+}
+
+// Gives a new wallet SOL to pay fees and rent with.
+export function giveSol(
+  ctx: Mocha.Context,
+  owner: PublicKey,
+  lamports: number,
+) {
+  ctx.context.setAccount(owner, {
+    lamports,
+    data: Buffer.alloc(0),
+    owner: SystemProgram.programId,
+    executable: false,
+  });
 }
