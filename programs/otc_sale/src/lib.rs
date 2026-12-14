@@ -52,4 +52,9 @@ pub mod otc_sale {
     pub fn initialize_sale(ctx: Context<InitializeSale>, args: InitializeSaleArgs) -> Result<()> {
         InitializeSale::handle(ctx, args)
     }
+
+    #[access_control(ctx.accounts.validate(&args))]
+    pub fn lock_price(ctx: Context<LockPrice>, args: LockPriceArgs) -> Result<()> {
+        LockPrice::handle(ctx, args)
+    }
 }

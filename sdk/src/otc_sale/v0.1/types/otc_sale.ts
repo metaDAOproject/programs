@@ -307,6 +307,96 @@ export type OtcSale = {
         },
       ];
     },
+    {
+      name: "lockPrice";
+      discriminator: [244, 111, 220, 141, 59, 51, 182, 226];
+      accounts: [
+        {
+          name: "authority";
+          signer: true;
+          relations: ["otcSale"];
+        },
+        {
+          name: "otcSale";
+          writable: true;
+          pda: {
+            seeds: [
+              {
+                kind: "const";
+                value: [111, 116, 99, 95, 115, 97, 108, 101];
+              },
+              {
+                kind: "account";
+                path: "otc_sale.seller";
+                account: "otcSale";
+              },
+              {
+                kind: "account";
+                path: "otc_sale.base_mint";
+                account: "otcSale";
+              },
+              {
+                kind: "account";
+                path: "otc_sale.quote_mint";
+                account: "otcSale";
+              },
+              {
+                kind: "account";
+                path: "otc_sale.nonce";
+                account: "otcSale";
+              },
+            ];
+          };
+        },
+        {
+          name: "dao";
+          docs: ["The futarchy DAO whose spot market prices the token."];
+          relations: ["otcSale"];
+        },
+        {
+          name: "eventAuthority";
+          pda: {
+            seeds: [
+              {
+                kind: "const";
+                value: [
+                  95,
+                  95,
+                  101,
+                  118,
+                  101,
+                  110,
+                  116,
+                  95,
+                  97,
+                  117,
+                  116,
+                  104,
+                  111,
+                  114,
+                  105,
+                  116,
+                  121,
+                ];
+              },
+            ];
+          };
+        },
+        {
+          name: "program";
+        },
+      ];
+      args: [
+        {
+          name: "args";
+          type: {
+            defined: {
+              name: "lockPriceArgs";
+            };
+          };
+        },
+      ];
+    },
   ];
   accounts: [
     {
@@ -319,6 +409,10 @@ export type OtcSale = {
     },
   ];
   events: [
+    {
+      name: "priceLockedEvent";
+      discriminator: [8, 201, 109, 176, 111, 125, 186, 103];
+    },
     {
       name: "saleInitializedEvent";
       discriminator: [145, 29, 255, 73, 246, 216, 89, 179];
@@ -374,6 +468,61 @@ export type OtcSale = {
       code: 6009;
       name: "daoMintMismatch";
       msg: "The DAO's mints are not the sale's mints";
+    },
+    {
+      code: 6010;
+      name: "invalidSaleVersion";
+      msg: "The sale account's version is not the one this program reads";
+    },
+    {
+      code: 6011;
+      name: "invalidAuthority";
+      msg: "Signer is not the sale's authority";
+    },
+    {
+      code: 6012;
+      name: "invalidDao";
+      msg: "The DAO is not the sale's DAO";
+    },
+    {
+      code: 6013;
+      name: "saleNotAwaitingPrice";
+      msg: "The sale is not awaiting its price";
+    },
+    {
+      code: 6014;
+      name: "minTwapWindowNotPassed";
+      msg: "The min TWAP window has not passed";
+    },
+    {
+      code: 6015;
+      name: "maxTwapWindowPassed";
+      msg: "The max TWAP window has passed";
+    },
+    {
+      code: 6016;
+      name: "zeroPrice";
+      msg: "Price must be above zero";
+    },
+    {
+      code: 6017;
+      name: "priceBelowTwapFloor";
+      msg: "Price is below the TWAP floor";
+    },
+    {
+      code: 6018;
+      name: "priceBelowMinPrice";
+      msg: "Price is below the min price";
+    },
+    {
+      code: 6019;
+      name: "priceTooHigh";
+      msg: "The cost of the whole escrow at this price does not fit in a u64";
+    },
+    {
+      code: 6020;
+      name: "minQuoteAmountUnreachable";
+      msg: "The whole escrow at this price raises less than the min quote amount";
     },
   ];
   types: [
@@ -708,6 +857,18 @@ export type OtcSale = {
       };
     },
     {
+      name: "lockPriceArgs";
+      type: {
+        kind: "struct";
+        fields: [
+          {
+            name: "price";
+            type: "u128";
+          },
+        ];
+      };
+    },
+    {
       name: "optimisticProposal";
       type: {
         kind: "struct";
@@ -983,6 +1144,38 @@ export type OtcSale = {
                 };
               },
             ];
+          },
+        ];
+      };
+    },
+    {
+      name: "priceLockedEvent";
+      type: {
+        kind: "struct";
+        fields: [
+          {
+            name: "common";
+            type: {
+              defined: {
+                name: "commonFields";
+              };
+            };
+          },
+          {
+            name: "otcSale";
+            type: "pubkey";
+          },
+          {
+            name: "price";
+            type: "u128";
+          },
+          {
+            name: "twap";
+            type: "u128";
+          },
+          {
+            name: "twapEndAggregator";
+            type: "u128";
           },
         ];
       };

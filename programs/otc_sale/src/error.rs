@@ -22,4 +22,26 @@ pub enum OtcSaleError {
     InvalidQuoteMint,
     #[msg("The DAO's mints are not the sale's mints")]
     DaoMintMismatch,
+    #[msg("The sale account's version is not the one this program reads")]
+    InvalidSaleVersion,
+    #[msg("Signer is not the sale's authority")]
+    InvalidAuthority,
+    #[msg("The DAO is not the sale's DAO")]
+    InvalidDao,
+    #[msg("The sale is not awaiting its price")]
+    SaleNotAwaitingPrice,
+    #[msg("The min TWAP window has not passed")]
+    MinTwapWindowNotPassed,
+    #[msg("The max TWAP window has passed")]
+    MaxTwapWindowPassed,
+    #[msg("Price must be above zero")]
+    ZeroPrice,
+    #[msg("Price is below the TWAP floor")]
+    PriceBelowTwapFloor,
+    #[msg("Price is below the min price")]
+    PriceBelowMinPrice,
+    #[msg("The cost of the whole escrow at this price does not fit in a u64")]
+    PriceTooHigh,
+    #[msg("The whole escrow at this price raises less than the min quote amount")]
+    MinQuoteAmountUnreachable,
 }

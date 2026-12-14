@@ -202,6 +202,24 @@ export class OtcSaleClient {
       });
   }
 
+  public lockPriceIx({
+    price,
+    authority,
+    otcSale,
+    dao,
+  }: {
+    price: BN;
+    authority: PublicKey;
+    otcSale: PublicKey;
+    dao: PublicKey;
+  }) {
+    return this.otcSaleProgram.methods.lockPrice({ price }).accountsPartial({
+      authority,
+      otcSale,
+      dao,
+    });
+  }
+
   public getOtcSaleAddress({
     seller,
     baseMint,

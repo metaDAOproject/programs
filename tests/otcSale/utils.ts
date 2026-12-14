@@ -1,4 +1,4 @@
-import { ComputeBudgetProgram, PublicKey } from "@solana/web3.js";
+import { ComputeBudgetProgram, Keypair, PublicKey } from "@solana/web3.js";
 import { MAINNET_USDC, PriceMath, getDaoAddr } from "@metadaoproject/programs";
 import BN from "bn.js";
 
@@ -75,4 +75,65 @@ export async function setupDao(
     .rpc();
 
   return { baseMint, quoteMint, dao };
+}
+
+// A sale that is waiting for its price, with the starting terms unless overridden. It gets its own DAO, seller and authority.
+export async function setupSale(
+  ctx: Mocha.Context,
+  terms: Partial<typeof SALE_TERMS> = {},
+): Promise<{
+  baseMint: PublicKey;
+  quoteMint: PublicKey;
+  dao: PublicKey;
+  seller: Keypair;
+  authority: Keypair;
+  otcSale: PublicKey;
+}> {
+  const { baseMint, quoteMint, dao } = await setupDao(ctx);
+  const saleTerms = { ...SALE_TERMS, ...terms };
+  const nonce = new BN(0);
+
+  const seller = Keypair.generate();
+  const authority = Keypair.generate();
+  await ctx.mintTo(
+    baseMint,
+    seller.publicKey,
+    ctx.payer,
+    saleTerms.maxBaseAmount.toNumber(),
+  );
+
+  await ctx.otcSale
+    .initializeSaleIx({
+      ...saleTerms,
+      nonce,
+      authority: authority.publicKey,
+      seller: seller.publicKey,
+      dao,
+      baseMint,
+      quoteMint,
+    })
+    .signers([seller])
+    .rpc();
+
+  const otcSale = ctx.otcSale.getOtcSaleAddress({
+    seller: seller.publicKey,
+    baseMint,
+    quoteMint,
+    nonce,
+  });
+
+  return { baseMint, quoteMint, dao, seller, authority, otcSale };
+}
+
+// Overwrites the layout version of a stored sale or allocation. It is the two bytes after the 8-byte discriminator.
+export async function setAccountVersion(
+  ctx: Mocha.Context,
+  address: PublicKey,
+  version: number,
+) {
+  const account = await ctx.banksClient.getAccount(address);
+  const data = Buffer.from(account.data);
+  data.writeUInt16LE(version, 8);
+
+  ctx.context.setAccount(address, { ...account, data });
 }

@@ -324,6 +324,120 @@
           }
         }
       ]
+    },
+    {
+      "name": "lock_price",
+      "discriminator": [
+        244,
+        111,
+        220,
+        141,
+        59,
+        51,
+        182,
+        226
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "signer": true,
+          "relations": [
+            "otc_sale"
+          ]
+        },
+        {
+          "name": "otc_sale",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  111,
+                  116,
+                  99,
+                  95,
+                  115,
+                  97,
+                  108,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "otc_sale.seller",
+                "account": "OtcSale"
+              },
+              {
+                "kind": "account",
+                "path": "otc_sale.base_mint",
+                "account": "OtcSale"
+              },
+              {
+                "kind": "account",
+                "path": "otc_sale.quote_mint",
+                "account": "OtcSale"
+              },
+              {
+                "kind": "account",
+                "path": "otc_sale.nonce",
+                "account": "OtcSale"
+              }
+            ]
+          }
+        },
+        {
+          "name": "dao",
+          "docs": [
+            "The futarchy DAO whose spot market prices the token."
+          ],
+          "relations": [
+            "otc_sale"
+          ]
+        },
+        {
+          "name": "event_authority",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  95,
+                  95,
+                  101,
+                  118,
+                  101,
+                  110,
+                  116,
+                  95,
+                  97,
+                  117,
+                  116,
+                  104,
+                  111,
+                  114,
+                  105,
+                  116,
+                  121
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "program"
+        }
+      ],
+      "args": [
+        {
+          "name": "args",
+          "type": {
+            "defined": {
+              "name": "LockPriceArgs"
+            }
+          }
+        }
+      ]
     }
   ],
   "accounts": [
@@ -355,6 +469,19 @@
     }
   ],
   "events": [
+    {
+      "name": "PriceLockedEvent",
+      "discriminator": [
+        8,
+        201,
+        109,
+        176,
+        111,
+        125,
+        186,
+        103
+      ]
+    },
     {
       "name": "SaleInitializedEvent",
       "discriminator": [
@@ -419,6 +546,61 @@
       "code": 6009,
       "name": "DaoMintMismatch",
       "msg": "The DAO's mints are not the sale's mints"
+    },
+    {
+      "code": 6010,
+      "name": "InvalidSaleVersion",
+      "msg": "The sale account's version is not the one this program reads"
+    },
+    {
+      "code": 6011,
+      "name": "InvalidAuthority",
+      "msg": "Signer is not the sale's authority"
+    },
+    {
+      "code": 6012,
+      "name": "InvalidDao",
+      "msg": "The DAO is not the sale's DAO"
+    },
+    {
+      "code": 6013,
+      "name": "SaleNotAwaitingPrice",
+      "msg": "The sale is not awaiting its price"
+    },
+    {
+      "code": 6014,
+      "name": "MinTwapWindowNotPassed",
+      "msg": "The min TWAP window has not passed"
+    },
+    {
+      "code": 6015,
+      "name": "MaxTwapWindowPassed",
+      "msg": "The max TWAP window has passed"
+    },
+    {
+      "code": 6016,
+      "name": "ZeroPrice",
+      "msg": "Price must be above zero"
+    },
+    {
+      "code": 6017,
+      "name": "PriceBelowTwapFloor",
+      "msg": "Price is below the TWAP floor"
+    },
+    {
+      "code": 6018,
+      "name": "PriceBelowMinPrice",
+      "msg": "Price is below the min price"
+    },
+    {
+      "code": 6019,
+      "name": "PriceTooHigh",
+      "msg": "The cost of the whole escrow at this price does not fit in a u64"
+    },
+    {
+      "code": 6020,
+      "name": "MinQuoteAmountUnreachable",
+      "msg": "The whole escrow at this price raises less than the min quote amount"
     }
   ],
   "types": [
@@ -765,6 +947,18 @@
       }
     },
     {
+      "name": "LockPriceArgs",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "price",
+            "type": "u128"
+          }
+        ]
+      }
+    },
+    {
       "name": "OptimisticProposal",
       "type": {
         "kind": "struct",
@@ -1072,6 +1266,38 @@
                 }
               }
             ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "PriceLockedEvent",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "common",
+            "type": {
+              "defined": {
+                "name": "CommonFields"
+              }
+            }
+          },
+          {
+            "name": "otc_sale",
+            "type": "pubkey"
+          },
+          {
+            "name": "price",
+            "type": "u128"
+          },
+          {
+            "name": "twap",
+            "type": "u128"
+          },
+          {
+            "name": "twap_end_aggregator",
+            "type": "u128"
           }
         ]
       }

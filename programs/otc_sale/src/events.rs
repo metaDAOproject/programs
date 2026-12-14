@@ -39,3 +39,12 @@ pub struct SaleInitializedEvent {
     pub twap_start_aggregator: u128,
     pub pda_bump: u8,
 }
+
+#[event]
+pub struct PriceLockedEvent {
+    pub common: CommonFields,
+    pub otc_sale: Pubkey,
+    pub price: u128,
+    pub twap: u128,
+    pub twap_end_aggregator: u128,
+}

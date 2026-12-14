@@ -1,5 +1,7 @@
 use anchor_lang::prelude::*;
-use futarchy::{Dao, PoolState};
+use futarchy::{Dao, PoolState, PRICE_SCALE};
+
+use crate::MAX_BPS;
 
 pub const SEED_OTC_SALE: &[u8] = b"otc_sale";
 
@@ -72,6 +74,22 @@ pub struct OtcSale {
     pub seq_num: u64,
 }
 
+impl OtcSale {
+    /// The average price over the TWAP window, which opened at initialization. `end_aggregator` is the oracle reading taken at `now`.
+    pub fn twap(&self, end_aggregator: u128, now: i64) -> u128 {
+        let window_seconds = (now - self.created_at_timestamp) as u128;
+
+        end_aggregator.wrapping_sub(self.twap_start_aggregator) / window_seconds
+    }
+
+    /// The lowest price the TWAP allows: `twap` moved by `min_premium_bps`.
+    pub fn twap_floor(&self, twap: u128) -> u128 {
+        let premium_multiplier = (MAX_BPS as i32 + self.min_premium_bps as i32) as u128;
+
+        twap * premium_multiplier / MAX_BPS as u128
+    }
+}
+
 #[derive(AnchorSerialize, AnchorDeserialize, Debug, Clone, Copy, PartialEq, Eq, InitSpace)]
 pub enum SaleState {
     /// Tokens are in escrow and the TWAP window is running. No USDC is accepted.
@@ -95,4 +113,13 @@ pub fn read_oracle(dao: &Dao, now: i64) -> u128 {
     oracle
         .aggregator
         .wrapping_add(oracle.last_observation.wrapping_mul(seconds_since_update))
+}
+
+/// The USDC owed for `base_amount` tokens at `price`, rounded up. `None` when it does not fit in a `u64`.
+pub fn quote_owed(base_amount: u64, price: u128) -> Option<u64> {
+    let quote_amount = (base_amount as u128)
+        .checked_mul(price)?
+        .div_ceil(PRICE_SCALE);
+
+    u64::try_from(quote_amount).ok()
 }
