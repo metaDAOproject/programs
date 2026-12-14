@@ -1,5 +1,7 @@
 use anchor_lang::prelude::*;
 
+use crate::state::SaleState;
+
 #[derive(AnchorSerialize, AnchorDeserialize)]
 pub struct CommonFields {
     pub slot: u64,
@@ -78,4 +80,13 @@ pub struct AllocationFundedEvent {
     pub quote_funded: u64,
     pub total_quote_funded: u64,
     pub total_base_sold: u64,
+}
+
+#[event]
+pub struct SaleFinalizedEvent {
+    pub common: CommonFields,
+    pub otc_sale: Pubkey,
+    pub state: SaleState,
+    pub total_base_sold: u64,
+    pub total_quote_funded: u64,
 }

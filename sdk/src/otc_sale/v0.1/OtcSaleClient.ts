@@ -378,6 +378,12 @@ export class OtcSaleClient {
     });
   }
 
+  public finalizeSaleIx({ otcSale }: { otcSale: PublicKey }) {
+    return this.otcSaleProgram.methods.finalizeSale().accountsPartial({
+      otcSale,
+    });
+  }
+
   public getOtcSaleAddress({
     seller,
     baseMint,

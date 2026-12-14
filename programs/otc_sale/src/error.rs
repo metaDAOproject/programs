@@ -60,4 +60,6 @@ pub enum OtcSaleError {
     ZeroQuoteAmount,
     #[msg("A payment cannot be more than the allocation still owes")]
     QuoteAmountAboveOwed,
+    #[msg("The funding deadline has not been reached")]
+    FundingDeadlineNotReached,
 }

@@ -97,6 +97,95 @@
       "args": []
     },
     {
+      "name": "finalize_sale",
+      "discriminator": [
+        62,
+        138,
+        254,
+        160,
+        192,
+        113,
+        177,
+        58
+      ],
+      "accounts": [
+        {
+          "name": "otc_sale",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  111,
+                  116,
+                  99,
+                  95,
+                  115,
+                  97,
+                  108,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "otc_sale.seller",
+                "account": "OtcSale"
+              },
+              {
+                "kind": "account",
+                "path": "otc_sale.base_mint",
+                "account": "OtcSale"
+              },
+              {
+                "kind": "account",
+                "path": "otc_sale.quote_mint",
+                "account": "OtcSale"
+              },
+              {
+                "kind": "account",
+                "path": "otc_sale.nonce",
+                "account": "OtcSale"
+              }
+            ]
+          }
+        },
+        {
+          "name": "event_authority",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  95,
+                  95,
+                  101,
+                  118,
+                  101,
+                  110,
+                  116,
+                  95,
+                  97,
+                  117,
+                  116,
+                  104,
+                  111,
+                  114,
+                  105,
+                  116,
+                  121
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "program"
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "fund",
       "discriminator": [
         218,
@@ -1005,6 +1094,19 @@
       ]
     },
     {
+      "name": "SaleFinalizedEvent",
+      "discriminator": [
+        152,
+        155,
+        171,
+        15,
+        203,
+        17,
+        49,
+        203
+      ]
+    },
+    {
       "name": "SaleInitializedEvent",
       "discriminator": [
         145,
@@ -1163,6 +1265,11 @@
       "code": 6028,
       "name": "QuoteAmountAboveOwed",
       "msg": "A payment cannot be more than the allocation still owes"
+    },
+    {
+      "code": 6029,
+      "name": "FundingDeadlineNotReached",
+      "msg": "The funding deadline has not been reached"
     }
   ],
   "types": [
@@ -2041,6 +2148,42 @@
           {
             "name": "otc_sale",
             "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SaleFinalizedEvent",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "common",
+            "type": {
+              "defined": {
+                "name": "CommonFields"
+              }
+            }
+          },
+          {
+            "name": "otc_sale",
+            "type": "pubkey"
+          },
+          {
+            "name": "state",
+            "type": {
+              "defined": {
+                "name": "SaleState"
+              }
+            }
+          },
+          {
+            "name": "total_base_sold",
+            "type": "u64"
+          },
+          {
+            "name": "total_quote_funded",
+            "type": "u64"
           }
         ]
       }

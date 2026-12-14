@@ -5,9 +5,15 @@ import {
   SystemProgram,
   Transaction,
 } from "@solana/web3.js";
+import BN from "bn.js";
 import { assert } from "chai";
 import { expectError } from "../../utils.js";
-import { SALE_TERMS, setAccountVersion, setupSale } from "../utils.js";
+import {
+  SALE_TERMS,
+  setAccountVersion,
+  setupOpenSale,
+  setupSale,
+} from "../utils.js";
 
 const PRICE = PriceMath.getAmmPrice(1.25, 6, 6);
 
@@ -163,6 +169,29 @@ export default function suite() {
     const callbacks = expectError(
       "SaleNotAwaitingPrice",
       "Should have rejected a second expiry",
+    );
+
+    await otcSaleClient
+      .expireSaleIx({ otcSale })
+      .rpc()
+      .then(callbacks[0], callbacks[1]);
+  });
+
+  it("rejects a sale that succeeded", async function () {
+    // With both minimums at zero, a sale succeeds with nothing sold.
+    ({ otcSale } = await setupOpenSale(this, {
+      minBaseAmount: new BN(0),
+      minQuoteAmount: new BN(0),
+    }));
+    await this.advanceBySeconds(SALE_TERMS.fundingWindowSeconds);
+    await otcSaleClient.finalizeSaleIx({ otcSale }).rpc();
+
+    const storedSale = await otcSaleClient.fetchOtcSale(otcSale);
+    assert.isDefined(storedSale.state.succeeded);
+
+    const callbacks = expectError(
+      "SaleNotAwaitingPrice",
+      "Should have rejected a sale that succeeded",
     );
 
     await otcSaleClient

@@ -85,6 +85,77 @@ export type OtcSale = {
       args: [];
     },
     {
+      name: "finalizeSale";
+      discriminator: [62, 138, 254, 160, 192, 113, 177, 58];
+      accounts: [
+        {
+          name: "otcSale";
+          writable: true;
+          pda: {
+            seeds: [
+              {
+                kind: "const";
+                value: [111, 116, 99, 95, 115, 97, 108, 101];
+              },
+              {
+                kind: "account";
+                path: "otc_sale.seller";
+                account: "otcSale";
+              },
+              {
+                kind: "account";
+                path: "otc_sale.base_mint";
+                account: "otcSale";
+              },
+              {
+                kind: "account";
+                path: "otc_sale.quote_mint";
+                account: "otcSale";
+              },
+              {
+                kind: "account";
+                path: "otc_sale.nonce";
+                account: "otcSale";
+              },
+            ];
+          };
+        },
+        {
+          name: "eventAuthority";
+          pda: {
+            seeds: [
+              {
+                kind: "const";
+                value: [
+                  95,
+                  95,
+                  101,
+                  118,
+                  101,
+                  110,
+                  116,
+                  95,
+                  97,
+                  117,
+                  116,
+                  104,
+                  111,
+                  114,
+                  105,
+                  116,
+                  121,
+                ];
+              },
+            ];
+          };
+        },
+        {
+          name: "program";
+        },
+      ];
+      args: [];
+    },
+    {
       name: "fund";
       discriminator: [218, 188, 111, 221, 152, 113, 174, 7];
       accounts: [
@@ -822,6 +893,10 @@ export type OtcSale = {
       discriminator: [119, 153, 195, 98, 46, 16, 52, 65];
     },
     {
+      name: "saleFinalizedEvent";
+      discriminator: [152, 155, 171, 15, 203, 17, 49, 203];
+    },
+    {
       name: "saleInitializedEvent";
       discriminator: [145, 29, 255, 73, 246, 216, 89, 179];
     },
@@ -971,6 +1046,11 @@ export type OtcSale = {
       code: 6028;
       name: "quoteAmountAboveOwed";
       msg: "A payment cannot be more than the allocation still owes";
+    },
+    {
+      code: 6029;
+      name: "fundingDeadlineNotReached";
+      msg: "The funding deadline has not been reached";
     },
   ];
   types: [
@@ -1793,6 +1873,42 @@ export type OtcSale = {
           {
             name: "otcSale";
             type: "pubkey";
+          },
+        ];
+      };
+    },
+    {
+      name: "saleFinalizedEvent";
+      type: {
+        kind: "struct";
+        fields: [
+          {
+            name: "common";
+            type: {
+              defined: {
+                name: "commonFields";
+              };
+            };
+          },
+          {
+            name: "otcSale";
+            type: "pubkey";
+          },
+          {
+            name: "state";
+            type: {
+              defined: {
+                name: "saleState";
+              };
+            };
+          },
+          {
+            name: "totalBaseSold";
+            type: "u64";
+          },
+          {
+            name: "totalQuoteFunded";
+            type: "u64";
           },
         ];
       };

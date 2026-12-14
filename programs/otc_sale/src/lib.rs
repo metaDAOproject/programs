@@ -72,4 +72,9 @@ pub mod otc_sale {
     pub fn fund(ctx: Context<Fund>, args: FundArgs) -> Result<()> {
         Fund::handle(ctx, args)
     }
+
+    #[access_control(ctx.accounts.validate())]
+    pub fn finalize_sale(ctx: Context<FinalizeSale>) -> Result<()> {
+        FinalizeSale::handle(ctx)
+    }
 }
