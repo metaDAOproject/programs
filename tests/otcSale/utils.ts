@@ -1,5 +1,10 @@
 import { ComputeBudgetProgram, Keypair, PublicKey } from "@solana/web3.js";
-import { MAINNET_USDC, PriceMath, getDaoAddr } from "@metadaoproject/programs";
+import {
+  MAINNET_USDC,
+  OtcSaleAccount,
+  PriceMath,
+  getDaoAddr,
+} from "@metadaoproject/programs";
 import BN from "bn.js";
 
 export const DAY_IN_SECONDS = 24 * 60 * 60;
@@ -128,10 +133,11 @@ export async function setupSale(
   return { baseMint, quoteMint, dao, seller, authority, otcSale };
 }
 
-// A sale whose price was locked at 1.25 at the end of the shortest TWAP window, so its funding window has just opened.
+// A sale whose price was locked at the end of the shortest TWAP window, so its funding window has just opened. The price is 1.25 unless another is given.
 export async function setupOpenSale(
   ctx: Mocha.Context,
   terms: Partial<typeof SALE_TERMS> = {},
+  price: BN = SALE_PRICE,
 ) {
   const sale = await setupSale(ctx, terms);
   const saleTerms = { ...SALE_TERMS, ...terms };
@@ -139,7 +145,7 @@ export async function setupOpenSale(
   await ctx.advanceBySeconds(saleTerms.minTwapWindowSeconds);
   await ctx.otcSale
     .lockPriceIx({
-      price: SALE_PRICE,
+      price,
       authority: sale.authority.publicKey,
       otcSale: sale.otcSale,
       dao: sale.dao,
@@ -161,4 +167,30 @@ export async function setAccountVersion(
   data.writeUInt16LE(version, 8);
 
   ctx.context.setAccount(address, { ...account, data });
+}
+
+// Overwrites the state of a stored sale, for a state that no instruction can bring it to.
+export async function setSaleState(
+  ctx: Mocha.Context,
+  otcSale: PublicKey,
+  state: OtcSaleAccount["state"],
+) {
+  const account = await ctx.banksClient.getAccount(otcSale);
+  const sale = await ctx.otcSale.fetchOtcSale(otcSale);
+  const data = await ctx.otcSale.otcSaleProgram.coder.accounts.encode(
+    "otcSale",
+    { ...sale, state },
+  );
+
+  ctx.context.setAccount(otcSale, { ...account, data });
+}
+
+// Gives a wallet USDC out of the test wallet's balance, and creates the token account it arrives in.
+export async function giveUsdc(
+  ctx: Mocha.Context,
+  owner: PublicKey,
+  amount: number,
+) {
+  await ctx.createTokenAccount(MAINNET_USDC, owner);
+  await ctx.transfer(MAINNET_USDC, ctx.payer, owner, amount);
 }

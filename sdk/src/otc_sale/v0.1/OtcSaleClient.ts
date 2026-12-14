@@ -27,6 +27,9 @@ const OTC_SALE_BASE_MINT_OFFSET = 42;
 const ALLOCATION_OTC_SALE_OFFSET = 10;
 const ALLOCATION_RECIPIENT_OFFSET = 42;
 
+// A price counts quote atoms per base atom, multiplied by this.
+const PRICE_SCALE = new BN(10).pow(new BN(12));
+
 export type CreateOtcSaleClientParams = {
   provider: AnchorProvider;
   otcSaleProgramId?: PublicKey;
@@ -195,6 +198,30 @@ export class OtcSaleClient {
     return this.otcSaleProgram.account.allocation.all(filters);
   }
 
+  // The USDC owed for a token amount at a price, rounded up as the program rounds it.
+  public getQuoteOwed({
+    baseAmount,
+    price,
+  }: {
+    baseAmount: BN;
+    price: BN;
+  }): BN {
+    return baseAmount.mul(price).add(PRICE_SCALE.subn(1)).div(PRICE_SCALE);
+  }
+
+  // The tokens an allocation has bought with what was paid into it, rounded down and never more than its size, as the program works it out.
+  public getBaseBought({
+    baseAmount,
+    quoteFunded,
+    price,
+  }: {
+    baseAmount: BN;
+    quoteFunded: BN;
+    price: BN;
+  }): BN {
+    return BN.min(quoteFunded.mul(PRICE_SCALE).div(price), baseAmount);
+  }
+
   public initializeSaleIx({
     nonce,
     authority,
@@ -320,6 +347,35 @@ export class OtcSaleClient {
         allocation: this.getAllocationAddress({ otcSale, recipient }),
         systemProgram: SystemProgram.programId,
       });
+  }
+
+  public fundIx({
+    quoteAmount,
+    otcSale,
+    recipient,
+    quoteMint,
+    funderQuoteAccount,
+    funder = this.provider.publicKey,
+  }: {
+    quoteAmount: BN;
+    otcSale: PublicKey;
+    recipient: PublicKey;
+    quoteMint: PublicKey;
+    funderQuoteAccount?: PublicKey;
+    funder?: PublicKey;
+  }) {
+    const resolvedFunderQuoteAccount =
+      funderQuoteAccount ??
+      getAssociatedTokenAddressSync(quoteMint, funder, true);
+
+    return this.otcSaleProgram.methods.fund({ quoteAmount }).accountsPartial({
+      funder,
+      otcSale,
+      allocation: this.getAllocationAddress({ otcSale, recipient }),
+      quoteVault: getAssociatedTokenAddressSync(quoteMint, otcSale, true),
+      funderQuoteAccount: resolvedFunderQuoteAccount,
+      tokenProgram: TOKEN_PROGRAM_ID,
+    });
   }
 
   public getOtcSaleAddress({

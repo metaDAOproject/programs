@@ -4,6 +4,7 @@ import initializeSale from "./unit/initializeSale.test.js";
 import lockPrice from "./unit/lockPrice.test.js";
 import expireSale from "./unit/expireSale.test.js";
 import setAllocation from "./unit/setAllocation.test.js";
+import fund from "./unit/fund.test.js";
 
 export default function suite() {
   before(async function () {
@@ -17,4 +18,5 @@ export default function suite() {
   describe("#lock_price", lockPrice);
   describe("#expire_sale", expireSale);
   describe("#set_allocation", setAllocation);
+  describe("#fund", fund);
 }

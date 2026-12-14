@@ -85,6 +85,210 @@ export type OtcSale = {
       args: [];
     },
     {
+      name: "fund";
+      discriminator: [218, 188, 111, 221, 152, 113, 174, 7];
+      accounts: [
+        {
+          name: "funder";
+          signer: true;
+        },
+        {
+          name: "otcSale";
+          writable: true;
+          pda: {
+            seeds: [
+              {
+                kind: "const";
+                value: [111, 116, 99, 95, 115, 97, 108, 101];
+              },
+              {
+                kind: "account";
+                path: "otc_sale.seller";
+                account: "otcSale";
+              },
+              {
+                kind: "account";
+                path: "otc_sale.base_mint";
+                account: "otcSale";
+              },
+              {
+                kind: "account";
+                path: "otc_sale.quote_mint";
+                account: "otcSale";
+              },
+              {
+                kind: "account";
+                path: "otc_sale.nonce";
+                account: "otcSale";
+              },
+            ];
+          };
+        },
+        {
+          name: "allocation";
+          writable: true;
+          pda: {
+            seeds: [
+              {
+                kind: "const";
+                value: [97, 108, 108, 111, 99, 97, 116, 105, 111, 110];
+              },
+              {
+                kind: "account";
+                path: "otcSale";
+              },
+              {
+                kind: "account";
+                path: "allocation.recipient";
+                account: "allocation";
+              },
+            ];
+          };
+        },
+        {
+          name: "quoteVault";
+          writable: true;
+          pda: {
+            seeds: [
+              {
+                kind: "account";
+                path: "otcSale";
+              },
+              {
+                kind: "const";
+                value: [
+                  6,
+                  221,
+                  246,
+                  225,
+                  215,
+                  101,
+                  161,
+                  147,
+                  217,
+                  203,
+                  225,
+                  70,
+                  206,
+                  235,
+                  121,
+                  172,
+                  28,
+                  180,
+                  133,
+                  237,
+                  95,
+                  91,
+                  55,
+                  145,
+                  58,
+                  140,
+                  245,
+                  133,
+                  126,
+                  255,
+                  0,
+                  169,
+                ];
+              },
+              {
+                kind: "account";
+                path: "otc_sale.quote_mint";
+                account: "otcSale";
+              },
+            ];
+            program: {
+              kind: "const";
+              value: [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89,
+              ];
+            };
+          };
+        },
+        {
+          name: "funderQuoteAccount";
+          writable: true;
+        },
+        {
+          name: "tokenProgram";
+          address: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
+        },
+        {
+          name: "eventAuthority";
+          pda: {
+            seeds: [
+              {
+                kind: "const";
+                value: [
+                  95,
+                  95,
+                  101,
+                  118,
+                  101,
+                  110,
+                  116,
+                  95,
+                  97,
+                  117,
+                  116,
+                  104,
+                  111,
+                  114,
+                  105,
+                  116,
+                  121,
+                ];
+              },
+            ];
+          };
+        },
+        {
+          name: "program";
+        },
+      ];
+      args: [
+        {
+          name: "args";
+          type: {
+            defined: {
+              name: "fundArgs";
+            };
+          };
+        },
+      ];
+    },
+    {
       name: "initializeSale";
       discriminator: [208, 103, 34, 154, 179, 6, 125, 208];
       accounts: [
@@ -602,6 +806,10 @@ export type OtcSale = {
   ];
   events: [
     {
+      name: "allocationFundedEvent";
+      discriminator: [53, 175, 40, 140, 195, 61, 170, 54];
+    },
+    {
       name: "allocationSetEvent";
       discriminator: [89, 107, 234, 165, 11, 243, 34, 142];
     },
@@ -754,6 +962,16 @@ export type OtcSale = {
       name: "totalBaseAllocatedAboveMax";
       msg: "Allocations cannot total more than the max base amount";
     },
+    {
+      code: 6027;
+      name: "zeroQuoteAmount";
+      msg: "Quote amount must be above zero";
+    },
+    {
+      code: 6028;
+      name: "quoteAmountAboveOwed";
+      msg: "A payment cannot be more than the allocation still owes";
+    },
   ];
   types: [
     {
@@ -797,6 +1015,54 @@ export type OtcSale = {
             name: "pdaBump";
             docs: ["PDA bump seed."];
             type: "u8";
+          },
+        ];
+      };
+    },
+    {
+      name: "allocationFundedEvent";
+      type: {
+        kind: "struct";
+        fields: [
+          {
+            name: "common";
+            type: {
+              defined: {
+                name: "commonFields";
+              };
+            };
+          },
+          {
+            name: "otcSale";
+            type: "pubkey";
+          },
+          {
+            name: "allocation";
+            type: "pubkey";
+          },
+          {
+            name: "recipient";
+            type: "pubkey";
+          },
+          {
+            name: "funder";
+            type: "pubkey";
+          },
+          {
+            name: "quoteAmount";
+            type: "u64";
+          },
+          {
+            name: "quoteFunded";
+            type: "u64";
+          },
+          {
+            name: "totalQuoteFunded";
+            type: "u64";
+          },
+          {
+            name: "totalBaseSold";
+            type: "u64";
           },
         ];
       };
@@ -1065,6 +1331,18 @@ export type OtcSale = {
               "Whether the DAO runs on the mini-instructions catalog. Never turns off.",
             ];
             type: "bool";
+          },
+        ];
+      };
+    },
+    {
+      name: "fundArgs";
+      type: {
+        kind: "struct";
+        fields: [
+          {
+            name: "quoteAmount";
+            type: "u64";
           },
         ];
       };

@@ -67,4 +67,9 @@ pub mod otc_sale {
     pub fn set_allocation(ctx: Context<SetAllocation>, args: SetAllocationArgs) -> Result<()> {
         SetAllocation::handle(ctx, args)
     }
+
+    #[access_control(ctx.accounts.validate(&args))]
+    pub fn fund(ctx: Context<Fund>, args: FundArgs) -> Result<()> {
+        Fund::handle(ctx, args)
+    }
 }

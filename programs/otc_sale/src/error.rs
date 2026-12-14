@@ -56,4 +56,8 @@ pub enum OtcSaleError {
     AllocationBelowFunded,
     #[msg("Allocations cannot total more than the max base amount")]
     TotalBaseAllocatedAboveMax,
+    #[msg("Quote amount must be above zero")]
+    ZeroQuoteAmount,
+    #[msg("A payment cannot be more than the allocation still owes")]
+    QuoteAmountAboveOwed,
 }

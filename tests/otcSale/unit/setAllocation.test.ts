@@ -1,9 +1,14 @@
-import { OtcSaleClient, getAllocationAddr } from "@metadaoproject/programs";
+import {
+  OtcSaleClient,
+  PriceMath,
+  getAllocationAddr,
+} from "@metadaoproject/programs";
 import { Keypair, PublicKey } from "@solana/web3.js";
 import BN from "bn.js";
 import { assert } from "chai";
 import { expectError } from "../../utils.js";
 import {
+  SALE_PRICE,
   SALE_TERMS,
   setAccountVersion,
   setupOpenSale,
@@ -14,6 +19,7 @@ type SetAllocationParams = Parameters<OtcSaleClient["setAllocationIx"]>[0];
 
 export default function suite() {
   let otcSaleClient: OtcSaleClient;
+  let quoteMint: PublicKey;
   let authority: Keypair;
   let otcSale: PublicKey;
   let recipient: PublicKey;
@@ -35,12 +41,22 @@ export default function suite() {
       .signers([authority]);
   }
 
+  // Pays USDC from the test wallet into the suite recipient's allocation, or into another recipient's.
+  function fund(quoteAmount: BN, fundedRecipient: PublicKey = recipient) {
+    return otcSaleClient.fundIx({
+      quoteAmount,
+      otcSale,
+      recipient: fundedRecipient,
+      quoteMint,
+    });
+  }
+
   before(async function () {
     otcSaleClient = this.otcSale;
   });
 
   beforeEach(async function () {
-    ({ authority, otcSale } = await setupOpenSale(this));
+    ({ quoteMint, authority, otcSale } = await setupOpenSale(this));
 
     recipient = Keypair.generate().publicKey;
     allocation = otcSaleClient.getAllocationAddress({ otcSale, recipient });
@@ -102,6 +118,79 @@ export default function suite() {
     );
     assert.equal(saleAfterShrink.totalBaseSold.toString(), "0");
     assert.equal(saleAfterShrink.seqNum.toString(), "4");
+  });
+
+  it("grows a part-paid allocation", async function () {
+    const quoteFunded = new BN(100_000 * 10 ** 6);
+    const grownAmount = new BN(640_000 * 10 ** 6);
+    await setAllocation(new BN(400_000 * 10 ** 6)).rpc();
+    await fund(quoteFunded).rpc();
+
+    await setAllocation(grownAmount).rpc();
+
+    const storedAllocation = await otcSaleClient.fetchAllocation(allocation);
+    assert.equal(
+      storedAllocation.baseAmount.toString(),
+      grownAmount.toString(),
+    );
+    assert.equal(
+      storedAllocation.quoteFunded.toString(),
+      quoteFunded.toString(),
+    );
+
+    const baseBought = otcSaleClient.getBaseBought({
+      baseAmount: grownAmount,
+      quoteFunded,
+      price: SALE_PRICE,
+    });
+    const storedSale = await otcSaleClient.fetchOtcSale(otcSale);
+    assert.equal(
+      storedSale.totalBaseAllocated.toString(),
+      grownAmount.toString(),
+    );
+    assert.equal(
+      storedSale.totalQuoteFunded.toString(),
+      quoteFunded.toString(),
+    );
+    assert.equal(storedSale.totalBaseSold.toString(), baseBought.toString());
+  });
+
+  it("shrinks a part-paid allocation to exactly what has been paid for", async function () {
+    const baseAmount = new BN(400_000 * 10 ** 6);
+    const quoteFunded = new BN(100_000 * 10 ** 6);
+    await setAllocation(baseAmount).rpc();
+    await fund(quoteFunded).rpc();
+    const baseBought = otcSaleClient.getBaseBought({
+      baseAmount,
+      quoteFunded,
+      price: SALE_PRICE,
+    });
+
+    await setAllocation(baseBought).rpc();
+
+    const quoteOwed = otcSaleClient.getQuoteOwed({
+      baseAmount: baseBought,
+      price: SALE_PRICE,
+    });
+    assert.equal(quoteOwed.toString(), quoteFunded.toString());
+
+    const storedAllocation = await otcSaleClient.fetchAllocation(allocation);
+    assert.equal(storedAllocation.baseAmount.toString(), baseBought.toString());
+    assert.equal(
+      storedAllocation.quoteFunded.toString(),
+      quoteFunded.toString(),
+    );
+
+    const storedSale = await otcSaleClient.fetchOtcSale(otcSale);
+    assert.equal(
+      storedSale.totalBaseAllocated.toString(),
+      baseBought.toString(),
+    );
+    assert.equal(
+      storedSale.totalQuoteFunded.toString(),
+      quoteFunded.toString(),
+    );
+    assert.equal(storedSale.totalBaseSold.toString(), baseBought.toString());
   });
 
   it("closes an unpaid allocation at size zero and returns the rent to that call's payer", async function () {
@@ -183,6 +272,91 @@ export default function suite() {
     assert.equal(
       storedSale.totalBaseAllocated.toString(),
       SALE_TERMS.maxBaseAmount.toString(),
+    );
+  });
+
+  it("keeps the tokens sold equal to the sum of the tokens bought when a token atom costs less than a USDC atom", async function () {
+    // With both floors and the min quote amount at zero, a price of 0.50 can be locked. One USDC atom then pays for two token atoms.
+    const price = PriceMath.getAmmPrice(0.5, 6, 6);
+    ({ quoteMint, authority, otcSale } = await setupOpenSale(
+      this,
+      {
+        minPremiumBps: -10_000,
+        minPrice: new BN(0),
+        minQuoteAmount: new BN(0),
+      },
+      price,
+    ));
+    allocation = otcSaleClient.getAllocationAddress({ otcSale, recipient });
+
+    // The cost of an odd number of token atoms is rounded up, so its last USDC atom pays for one token atom more than the allocation holds.
+    const baseAmount = new BN(100 * 10 ** 6 + 1);
+    const grownAmount = baseAmount.addn(1);
+    const quoteFunded = otcSaleClient.getQuoteOwed({ baseAmount, price });
+    await setAllocation(baseAmount).rpc();
+    await fund(quoteFunded).rpc();
+
+    const otherRecipient = Keypair.generate().publicKey;
+    const otherAmount = new BN(200 * 10 ** 6);
+    const otherFunded = new BN(30 * 10 ** 6);
+    await setAllocation(otherAmount, { recipient: otherRecipient }).rpc();
+    await fund(otherFunded, otherRecipient).rpc();
+    const otherBought = otcSaleClient.getBaseBought({
+      baseAmount: otherAmount,
+      quoteFunded: otherFunded,
+      price,
+    });
+
+    const boughtBeforeGrow = otcSaleClient.getBaseBought({
+      baseAmount,
+      quoteFunded,
+      price,
+    });
+    const saleBeforeGrow = await otcSaleClient.fetchOtcSale(otcSale);
+    assert.equal(
+      saleBeforeGrow.totalBaseSold.toString(),
+      boughtBeforeGrow.add(otherBought).toString(),
+    );
+
+    await setAllocation(grownAmount).rpc();
+
+    const boughtAfterGrow = otcSaleClient.getBaseBought({
+      baseAmount: grownAmount,
+      quoteFunded,
+      price,
+    });
+    assert.equal(boughtAfterGrow.sub(boughtBeforeGrow).toString(), "1");
+
+    const saleAfterGrow = await otcSaleClient.fetchOtcSale(otcSale);
+    assert.equal(
+      saleAfterGrow.totalBaseSold.toString(),
+      boughtAfterGrow.add(otherBought).toString(),
+    );
+
+    // The extra token atom costs nothing more, so the allocation is still fully paid and takes no further payment.
+    const quoteOwedAfterGrow = otcSaleClient.getQuoteOwed({
+      baseAmount: grownAmount,
+      price,
+    });
+    assert.equal(quoteOwedAfterGrow.toString(), quoteFunded.toString());
+
+    const callbacks = expectError(
+      "QuoteAmountAboveOwed",
+      "Should have rejected a payment into an allocation that owes nothing more",
+    );
+
+    await fund(new BN(1)).rpc().then(callbacks[0], callbacks[1]);
+
+    await setAllocation(baseAmount).rpc();
+
+    const saleAfterShrink = await otcSaleClient.fetchOtcSale(otcSale);
+    assert.equal(
+      saleAfterShrink.totalBaseSold.toString(),
+      boughtBeforeGrow.add(otherBought).toString(),
+    );
+    assert.equal(
+      saleAfterShrink.totalQuoteFunded.toString(),
+      quoteFunded.add(otherFunded).toString(),
     );
   });
 
@@ -316,6 +490,32 @@ export default function suite() {
     await setAllocation(new BN(600_000 * 10 ** 6 + 1))
       .rpc()
       .then(callbacks[0], callbacks[1]);
+  });
+
+  it("rejects a shrink below what has been paid for", async function () {
+    const baseAmount = new BN(400_000 * 10 ** 6);
+    const quoteFunded = new BN(100_000 * 10 ** 6);
+    await setAllocation(baseAmount).rpc();
+    await fund(quoteFunded).rpc();
+    const baseBought = otcSaleClient.getBaseBought({
+      baseAmount,
+      quoteFunded,
+      price: SALE_PRICE,
+    });
+
+    const shrink = expectError(
+      "AllocationBelowFunded",
+      "Should have rejected a size one token atom under what has been paid for",
+    );
+
+    await setAllocation(baseBought.subn(1)).rpc().then(shrink[0], shrink[1]);
+
+    const removal = expectError(
+      "AllocationBelowFunded",
+      "Should have rejected a size of zero on a paid allocation",
+    );
+
+    await setAllocation(new BN(0)).rpc().then(removal[0], removal[1]);
   });
 
   it("rejects a size whose cost does not fit in a u64", async function () {

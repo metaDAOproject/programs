@@ -66,3 +66,16 @@ pub struct AllocationSetEvent {
     pub total_base_sold: u64,
     pub pda_bump: u8,
 }
+
+#[event]
+pub struct AllocationFundedEvent {
+    pub common: CommonFields,
+    pub otc_sale: Pubkey,
+    pub allocation: Pubkey,
+    pub recipient: Pubkey,
+    pub funder: Pubkey,
+    pub quote_amount: u64,
+    pub quote_funded: u64,
+    pub total_quote_funded: u64,
+    pub total_base_sold: u64,
+}
