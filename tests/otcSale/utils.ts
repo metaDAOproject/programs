@@ -23,6 +23,9 @@ export const SALE_TERMS = {
   burnUnsold: false,
 };
 
+// The price the tests lock: 1.25 USDC per token, above both floors of the starting terms.
+export const SALE_PRICE = PriceMath.getAmmPrice(1.25, 6, 6);
+
 // A DAO for a new token. Its spot market holds 100,000 tokens and 100,000 of the quote token, so the token trades at 1.00.
 export async function setupDao(
   ctx: Mocha.Context,
@@ -123,6 +126,28 @@ export async function setupSale(
   });
 
   return { baseMint, quoteMint, dao, seller, authority, otcSale };
+}
+
+// A sale whose price was locked at 1.25 at the end of the shortest TWAP window, so its funding window has just opened.
+export async function setupOpenSale(
+  ctx: Mocha.Context,
+  terms: Partial<typeof SALE_TERMS> = {},
+) {
+  const sale = await setupSale(ctx, terms);
+  const saleTerms = { ...SALE_TERMS, ...terms };
+
+  await ctx.advanceBySeconds(saleTerms.minTwapWindowSeconds);
+  await ctx.otcSale
+    .lockPriceIx({
+      price: SALE_PRICE,
+      authority: sale.authority.publicKey,
+      otcSale: sale.otcSale,
+      dao: sale.dao,
+    })
+    .signers([sale.authority])
+    .rpc();
+
+  return sale;
 }
 
 // Overwrites the layout version of a stored sale or allocation. It is the two bytes after the 8-byte discriminator.

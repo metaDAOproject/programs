@@ -468,8 +468,129 @@ export type OtcSale = {
         },
       ];
     },
+    {
+      name: "setAllocation";
+      discriminator: [119, 81, 22, 4, 114, 187, 23, 145];
+      accounts: [
+        {
+          name: "payer";
+          writable: true;
+          signer: true;
+        },
+        {
+          name: "authority";
+          signer: true;
+          relations: ["otcSale"];
+        },
+        {
+          name: "otcSale";
+          writable: true;
+          pda: {
+            seeds: [
+              {
+                kind: "const";
+                value: [111, 116, 99, 95, 115, 97, 108, 101];
+              },
+              {
+                kind: "account";
+                path: "otc_sale.seller";
+                account: "otcSale";
+              },
+              {
+                kind: "account";
+                path: "otc_sale.base_mint";
+                account: "otcSale";
+              },
+              {
+                kind: "account";
+                path: "otc_sale.quote_mint";
+                account: "otcSale";
+              },
+              {
+                kind: "account";
+                path: "otc_sale.nonce";
+                account: "otcSale";
+              },
+            ];
+          };
+        },
+        {
+          name: "recipient";
+        },
+        {
+          name: "allocation";
+          writable: true;
+          pda: {
+            seeds: [
+              {
+                kind: "const";
+                value: [97, 108, 108, 111, 99, 97, 116, 105, 111, 110];
+              },
+              {
+                kind: "account";
+                path: "otcSale";
+              },
+              {
+                kind: "account";
+                path: "recipient";
+              },
+            ];
+          };
+        },
+        {
+          name: "systemProgram";
+          address: "11111111111111111111111111111111";
+        },
+        {
+          name: "eventAuthority";
+          pda: {
+            seeds: [
+              {
+                kind: "const";
+                value: [
+                  95,
+                  95,
+                  101,
+                  118,
+                  101,
+                  110,
+                  116,
+                  95,
+                  97,
+                  117,
+                  116,
+                  104,
+                  111,
+                  114,
+                  105,
+                  116,
+                  121,
+                ];
+              },
+            ];
+          };
+        },
+        {
+          name: "program";
+        },
+      ];
+      args: [
+        {
+          name: "args";
+          type: {
+            defined: {
+              name: "setAllocationArgs";
+            };
+          };
+        },
+      ];
+    },
   ];
   accounts: [
+    {
+      name: "allocation";
+      discriminator: [147, 154, 3, 177, 155, 25, 131, 176];
+    },
     {
       name: "dao";
       discriminator: [163, 9, 47, 31, 52, 85, 197, 49];
@@ -480,6 +601,10 @@ export type OtcSale = {
     },
   ];
   events: [
+    {
+      name: "allocationSetEvent";
+      discriminator: [89, 107, 234, 165, 11, 243, 34, 142];
+    },
     {
       name: "priceLockedEvent";
       discriminator: [8, 201, 109, 176, 111, 125, 186, 103];
@@ -604,8 +729,122 @@ export type OtcSale = {
       name: "maxTwapWindowNotPassed";
       msg: "The max TWAP window has not passed";
     },
+    {
+      code: 6022;
+      name: "invalidAllocationVersion";
+      msg: "The allocation account's version is not the one this program reads";
+    },
+    {
+      code: 6023;
+      name: "saleNotOpen";
+      msg: "The sale is not open";
+    },
+    {
+      code: 6024;
+      name: "fundingDeadlineReached";
+      msg: "The funding deadline has been reached";
+    },
+    {
+      code: 6025;
+      name: "allocationBelowFunded";
+      msg: "An allocation cannot be sized below what has been paid into it";
+    },
+    {
+      code: 6026;
+      name: "totalBaseAllocatedAboveMax";
+      msg: "Allocations cannot total more than the max base amount";
+    },
   ];
   types: [
+    {
+      name: "allocation";
+      type: {
+        kind: "struct";
+        fields: [
+          {
+            name: "version";
+            docs: ["Layout version of this account. 0 for the layout below."];
+            type: "u16";
+          },
+          {
+            name: "otcSale";
+            docs: ["The sale this allocation belongs to."];
+            type: "pubkey";
+          },
+          {
+            name: "recipient";
+            docs: [
+              "The wallet that receives the tokens after a success, or the USDC back after a failure.",
+            ];
+            type: "pubkey";
+          },
+          {
+            name: "baseAmount";
+            docs: ["Tokens the recipient may buy."];
+            type: "u64";
+          },
+          {
+            name: "quoteFunded";
+            docs: ["USDC paid so far, by anyone."];
+            type: "u64";
+          },
+          {
+            name: "isSettled";
+            docs: ["Whether the tokens were claimed or the USDC refunded."];
+            type: "bool";
+          },
+          {
+            name: "pdaBump";
+            docs: ["PDA bump seed."];
+            type: "u8";
+          },
+        ];
+      };
+    },
+    {
+      name: "allocationSetEvent";
+      type: {
+        kind: "struct";
+        fields: [
+          {
+            name: "common";
+            type: {
+              defined: {
+                name: "commonFields";
+              };
+            };
+          },
+          {
+            name: "otcSale";
+            type: "pubkey";
+          },
+          {
+            name: "allocation";
+            type: "pubkey";
+          },
+          {
+            name: "recipient";
+            type: "pubkey";
+          },
+          {
+            name: "baseAmount";
+            type: "u64";
+          },
+          {
+            name: "totalBaseAllocated";
+            type: "u64";
+          },
+          {
+            name: "totalBaseSold";
+            type: "u64";
+          },
+          {
+            name: "pdaBump";
+            type: "u8";
+          },
+        ];
+      };
+    },
     {
       name: "commonFields";
       type: {
@@ -1384,6 +1623,18 @@ export type OtcSale = {
           },
           {
             name: "failed";
+          },
+        ];
+      };
+    },
+    {
+      name: "setAllocationArgs";
+      type: {
+        kind: "struct";
+        fields: [
+          {
+            name: "baseAmount";
+            type: "u64";
           },
         ];
       };

@@ -1,7 +1,9 @@
 pub mod expire_sale;
 pub mod initialize_sale;
 pub mod lock_price;
+pub mod set_allocation;
 
 pub use expire_sale::*;
 pub use initialize_sale::*;
 pub use lock_price::*;
+pub use set_allocation::*;

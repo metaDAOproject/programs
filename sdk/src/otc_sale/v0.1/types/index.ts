@@ -6,3 +6,4 @@ export type { OtcSaleProgram };
 export const OtcSaleIDL = otcSaleIdl as OtcSaleProgram;
 
 export type OtcSaleAccount = IdlAccounts<OtcSaleProgram>["otcSale"];
+export type AllocationAccount = IdlAccounts<OtcSaleProgram>["allocation"];

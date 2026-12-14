@@ -12,13 +12,20 @@ import {
   TOKEN_PROGRAM_ID,
 } from "@solana/spl-token";
 import { OTC_SALE_V0_1_PROGRAM_ID } from "../../constants.js";
-import { OtcSaleProgram, OtcSaleIDL, OtcSaleAccount } from "./types/index.js";
+import {
+  OtcSaleProgram,
+  OtcSaleIDL,
+  OtcSaleAccount,
+  AllocationAccount,
+} from "./types/index.js";
 import { getAllocationAddr, getOtcSaleAddr } from "./pda.js";
 import { getEventAuthorityAddr } from "../../pda.js";
 
 // Byte offsets of the fields a search filters on. They come straight after the version, so they are the same in every layout.
 const OTC_SALE_SELLER_OFFSET = 10;
 const OTC_SALE_BASE_MINT_OFFSET = 42;
+const ALLOCATION_OTC_SALE_OFFSET = 10;
+const ALLOCATION_RECIPIENT_OFFSET = 42;
 
 export type CreateOtcSaleClientParams = {
   provider: AnchorProvider;
@@ -89,6 +96,32 @@ export class OtcSaleClient {
     return this.fetchOtcSale(otcSale);
   }
 
+  public async fetchAllocation(
+    allocation: PublicKey,
+  ): Promise<AllocationAccount | null> {
+    return this.otcSaleProgram.account.allocation.fetchNullable(allocation);
+  }
+
+  public async deserializeAllocation(
+    accountInfo: AccountInfo<Buffer>,
+  ): Promise<AllocationAccount> {
+    return this.otcSaleProgram.coder.accounts.decode(
+      "allocation",
+      accountInfo.data,
+    );
+  }
+
+  public async getAllocation({
+    otcSale,
+    recipient,
+  }: {
+    otcSale: PublicKey;
+    recipient: PublicKey;
+  }): Promise<AllocationAccount | null> {
+    const allocation = this.getAllocationAddress({ otcSale, recipient });
+    return this.fetchAllocation(allocation);
+  }
+
   // Finds every sale by a seller, of a token, or both. With neither given, returns every sale.
   public async getOtcSales({
     seller,
@@ -122,6 +155,44 @@ export class OtcSaleClient {
     }
 
     return this.otcSaleProgram.account.otcSale.all(filters);
+  }
+
+  // Finds every allocation of a sale, of a wallet, or both. With neither given, returns every allocation.
+  public async getAllocations({
+    otcSale,
+    recipient,
+  }: {
+    otcSale?: PublicKey;
+    recipient?: PublicKey;
+  } = {}): Promise<{ publicKey: PublicKey; account: AllocationAccount }[]> {
+    const filters: GetProgramAccountsFilter[] = [];
+
+    if (otcSale && recipient) {
+      filters.push({
+        memcmp: {
+          offset: ALLOCATION_OTC_SALE_OFFSET,
+          bytes: utils.bytes.bs58.encode(
+            Buffer.concat([otcSale.toBuffer(), recipient.toBuffer()]),
+          ),
+        },
+      });
+    } else if (otcSale) {
+      filters.push({
+        memcmp: {
+          offset: ALLOCATION_OTC_SALE_OFFSET,
+          bytes: otcSale.toBase58(),
+        },
+      });
+    } else if (recipient) {
+      filters.push({
+        memcmp: {
+          offset: ALLOCATION_RECIPIENT_OFFSET,
+          bytes: recipient.toBase58(),
+        },
+      });
+    }
+
+    return this.otcSaleProgram.account.allocation.all(filters);
   }
 
   public initializeSaleIx({
@@ -224,6 +295,31 @@ export class OtcSaleClient {
     return this.otcSaleProgram.methods.expireSale().accountsPartial({
       otcSale,
     });
+  }
+
+  public setAllocationIx({
+    baseAmount,
+    authority,
+    otcSale,
+    recipient,
+    payer = this.provider.publicKey,
+  }: {
+    baseAmount: BN;
+    authority: PublicKey;
+    otcSale: PublicKey;
+    recipient: PublicKey;
+    payer?: PublicKey;
+  }) {
+    return this.otcSaleProgram.methods
+      .setAllocation({ baseAmount })
+      .accountsPartial({
+        payer,
+        authority,
+        otcSale,
+        recipient,
+        allocation: this.getAllocationAddress({ otcSale, recipient }),
+        systemProgram: SystemProgram.programId,
+      });
   }
 
   public getOtcSaleAddress({

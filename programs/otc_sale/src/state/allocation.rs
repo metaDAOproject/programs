@@ -24,3 +24,10 @@ pub struct Allocation {
     /// PDA bump seed.
     pub pda_bump: u8,
 }
+
+impl Allocation {
+    /// Whether the account was created by the instruction now running. A new account is all zeroes until its fields are written, and an allocation that already exists always names its sale.
+    pub fn is_new(&self) -> bool {
+        self.otc_sale == Pubkey::default()
+    }
+}

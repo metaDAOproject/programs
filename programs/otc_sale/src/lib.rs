@@ -62,4 +62,9 @@ pub mod otc_sale {
     pub fn expire_sale(ctx: Context<ExpireSale>) -> Result<()> {
         ExpireSale::handle(ctx)
     }
+
+    #[access_control(ctx.accounts.validate(&args))]
+    pub fn set_allocation(ctx: Context<SetAllocation>, args: SetAllocationArgs) -> Result<()> {
+        SetAllocation::handle(ctx, args)
+    }
 }

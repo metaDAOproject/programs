@@ -46,4 +46,14 @@ pub enum OtcSaleError {
     MinQuoteAmountUnreachable,
     #[msg("The max TWAP window has not passed")]
     MaxTwapWindowNotPassed,
+    #[msg("The allocation account's version is not the one this program reads")]
+    InvalidAllocationVersion,
+    #[msg("The sale is not open")]
+    SaleNotOpen,
+    #[msg("The funding deadline has been reached")]
+    FundingDeadlineReached,
+    #[msg("An allocation cannot be sized below what has been paid into it")]
+    AllocationBelowFunded,
+    #[msg("Allocations cannot total more than the max base amount")]
+    TotalBaseAllocatedAboveMax,
 }

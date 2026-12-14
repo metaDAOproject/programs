@@ -88,6 +88,11 @@ impl OtcSale {
 
         twap * premium_multiplier / MAX_BPS as u128
     }
+
+    /// When funding closes, which is known once the price is locked. Allocations and payments stop at this second, and the sale can be finalized from it.
+    pub fn funding_deadline(&self) -> i64 {
+        self.price_locked_at_timestamp + self.funding_window_seconds as i64
+    }
 }
 
 #[derive(AnchorSerialize, AnchorDeserialize, Debug, Clone, Copy, PartialEq, Eq, InitSpace)]
@@ -122,4 +127,11 @@ pub fn quote_owed(base_amount: u64, price: u128) -> Option<u64> {
         .div_ceil(PRICE_SCALE);
 
     u64::try_from(quote_amount).ok()
+}
+
+/// The tokens `quote_funded` USDC has bought at `price`, rounded down and never more than `base_amount`. `price` must be above zero, which it is once it is locked.
+pub fn base_bought(base_amount: u64, quote_funded: u64, price: u128) -> u64 {
+    let base_paid_for = quote_funded as u128 * PRICE_SCALE / price;
+
+    base_paid_for.min(base_amount as u128) as u64
 }
