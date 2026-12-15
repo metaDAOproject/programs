@@ -6,6 +6,7 @@ pub mod initialize_sale;
 pub mod lock_price;
 pub mod refund;
 pub mod set_allocation;
+pub mod settle_seller;
 
 pub use claim::*;
 pub use expire_sale::*;
@@ -15,3 +16,4 @@ pub use initialize_sale::*;
 pub use lock_price::*;
 pub use refund::*;
 pub use set_allocation::*;
+pub use settle_seller::*;

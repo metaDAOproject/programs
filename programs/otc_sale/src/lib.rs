@@ -87,4 +87,9 @@ pub mod otc_sale {
     pub fn refund(ctx: Context<Refund>) -> Result<()> {
         Refund::handle(ctx)
     }
+
+    #[access_control(ctx.accounts.validate())]
+    pub fn settle_seller(ctx: Context<SettleSeller>) -> Result<()> {
+        SettleSeller::handle(ctx)
+    }
 }

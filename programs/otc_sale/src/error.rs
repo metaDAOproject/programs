@@ -72,4 +72,14 @@ pub enum OtcSaleError {
     AllocationAlreadySettled,
     #[msg("The sale has not failed")]
     SaleNotFailed,
+    #[msg("The seller is not the sale's seller")]
+    InvalidSeller,
+    #[msg("The sale has not succeeded or failed")]
+    SaleNotFinal,
+    #[msg("The seller is already settled")]
+    SellerAlreadySettled,
+    #[msg("Unsold tokens go back to the seller, so the seller's base token account is needed")]
+    MissingSellerBaseAccount,
+    #[msg("Unsold tokens are burned, so the seller's base token account must be left out")]
+    UnexpectedSellerBaseAccount,
 }

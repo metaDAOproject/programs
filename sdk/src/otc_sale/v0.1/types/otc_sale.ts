@@ -1454,6 +1454,472 @@ export type OtcSale = {
         },
       ];
     },
+    {
+      name: "settleSeller";
+      discriminator: [66, 139, 161, 78, 224, 114, 2, 163];
+      accounts: [
+        {
+          name: "payer";
+          writable: true;
+          signer: true;
+        },
+        {
+          name: "otcSale";
+          writable: true;
+          pda: {
+            seeds: [
+              {
+                kind: "const";
+                value: [111, 116, 99, 95, 115, 97, 108, 101];
+              },
+              {
+                kind: "account";
+                path: "otc_sale.seller";
+                account: "otcSale";
+              },
+              {
+                kind: "account";
+                path: "otc_sale.base_mint";
+                account: "otcSale";
+              },
+              {
+                kind: "account";
+                path: "otc_sale.quote_mint";
+                account: "otcSale";
+              },
+              {
+                kind: "account";
+                path: "otc_sale.nonce";
+                account: "otcSale";
+              },
+            ];
+          };
+        },
+        {
+          name: "seller";
+          relations: ["otcSale"];
+        },
+        {
+          name: "baseMint";
+          docs: ["Writable because burning unsold tokens lowers its supply."];
+          writable: true;
+          relations: ["otcSale"];
+        },
+        {
+          name: "quoteMint";
+          relations: ["otcSale"];
+        },
+        {
+          name: "baseVault";
+          writable: true;
+          pda: {
+            seeds: [
+              {
+                kind: "account";
+                path: "otcSale";
+              },
+              {
+                kind: "const";
+                value: [
+                  6,
+                  221,
+                  246,
+                  225,
+                  215,
+                  101,
+                  161,
+                  147,
+                  217,
+                  203,
+                  225,
+                  70,
+                  206,
+                  235,
+                  121,
+                  172,
+                  28,
+                  180,
+                  133,
+                  237,
+                  95,
+                  91,
+                  55,
+                  145,
+                  58,
+                  140,
+                  245,
+                  133,
+                  126,
+                  255,
+                  0,
+                  169,
+                ];
+              },
+              {
+                kind: "account";
+                path: "baseMint";
+              },
+            ];
+            program: {
+              kind: "const";
+              value: [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89,
+              ];
+            };
+          };
+        },
+        {
+          name: "quoteVault";
+          writable: true;
+          pda: {
+            seeds: [
+              {
+                kind: "account";
+                path: "otcSale";
+              },
+              {
+                kind: "const";
+                value: [
+                  6,
+                  221,
+                  246,
+                  225,
+                  215,
+                  101,
+                  161,
+                  147,
+                  217,
+                  203,
+                  225,
+                  70,
+                  206,
+                  235,
+                  121,
+                  172,
+                  28,
+                  180,
+                  133,
+                  237,
+                  95,
+                  91,
+                  55,
+                  145,
+                  58,
+                  140,
+                  245,
+                  133,
+                  126,
+                  255,
+                  0,
+                  169,
+                ];
+              },
+              {
+                kind: "account";
+                path: "quoteMint";
+              },
+            ];
+            program: {
+              kind: "const";
+              value: [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89,
+              ];
+            };
+          };
+        },
+        {
+          name: "sellerBaseAccount";
+          docs: [
+            "Receives the unsold tokens. Left out when the sale burns them.",
+          ];
+          writable: true;
+          optional: true;
+          pda: {
+            seeds: [
+              {
+                kind: "account";
+                path: "seller";
+              },
+              {
+                kind: "const";
+                value: [
+                  6,
+                  221,
+                  246,
+                  225,
+                  215,
+                  101,
+                  161,
+                  147,
+                  217,
+                  203,
+                  225,
+                  70,
+                  206,
+                  235,
+                  121,
+                  172,
+                  28,
+                  180,
+                  133,
+                  237,
+                  95,
+                  91,
+                  55,
+                  145,
+                  58,
+                  140,
+                  245,
+                  133,
+                  126,
+                  255,
+                  0,
+                  169,
+                ];
+              },
+              {
+                kind: "account";
+                path: "baseMint";
+              },
+            ];
+            program: {
+              kind: "const";
+              value: [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89,
+              ];
+            };
+          };
+        },
+        {
+          name: "sellerQuoteAccount";
+          writable: true;
+          pda: {
+            seeds: [
+              {
+                kind: "account";
+                path: "seller";
+              },
+              {
+                kind: "const";
+                value: [
+                  6,
+                  221,
+                  246,
+                  225,
+                  215,
+                  101,
+                  161,
+                  147,
+                  217,
+                  203,
+                  225,
+                  70,
+                  206,
+                  235,
+                  121,
+                  172,
+                  28,
+                  180,
+                  133,
+                  237,
+                  95,
+                  91,
+                  55,
+                  145,
+                  58,
+                  140,
+                  245,
+                  133,
+                  126,
+                  255,
+                  0,
+                  169,
+                ];
+              },
+              {
+                kind: "account";
+                path: "quoteMint";
+              },
+            ];
+            program: {
+              kind: "const";
+              value: [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89,
+              ];
+            };
+          };
+        },
+        {
+          name: "systemProgram";
+          address: "11111111111111111111111111111111";
+        },
+        {
+          name: "tokenProgram";
+          address: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
+        },
+        {
+          name: "associatedTokenProgram";
+          address: "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL";
+        },
+        {
+          name: "eventAuthority";
+          pda: {
+            seeds: [
+              {
+                kind: "const";
+                value: [
+                  95,
+                  95,
+                  101,
+                  118,
+                  101,
+                  110,
+                  116,
+                  95,
+                  97,
+                  117,
+                  116,
+                  104,
+                  111,
+                  114,
+                  105,
+                  116,
+                  121,
+                ];
+              },
+            ];
+          };
+        },
+        {
+          name: "program";
+        },
+      ];
+      args: [];
+    },
   ];
   accounts: [
     {
@@ -1501,6 +1967,10 @@ export type OtcSale = {
     {
       name: "saleInitializedEvent";
       discriminator: [145, 29, 255, 73, 246, 216, 89, 179];
+    },
+    {
+      name: "sellerSettledEvent";
+      discriminator: [188, 111, 164, 50, 106, 191, 68, 143];
     },
   ];
   errors: [
@@ -1678,6 +2148,31 @@ export type OtcSale = {
       code: 6034;
       name: "saleNotFailed";
       msg: "The sale has not failed";
+    },
+    {
+      code: 6035;
+      name: "invalidSeller";
+      msg: "The seller is not the sale's seller";
+    },
+    {
+      code: 6036;
+      name: "saleNotFinal";
+      msg: "The sale has not succeeded or failed";
+    },
+    {
+      code: 6037;
+      name: "sellerAlreadySettled";
+      msg: "The seller is already settled";
+    },
+    {
+      code: 6038;
+      name: "missingSellerBaseAccount";
+      msg: "Unsold tokens go back to the seller, so the seller's base token account is needed";
+    },
+    {
+      code: 6039;
+      name: "unexpectedSellerBaseAccount";
+      msg: "Unsold tokens are burned, so the seller's base token account must be left out";
     },
   ];
   types: [
@@ -2717,6 +3212,42 @@ export type OtcSale = {
           },
           {
             name: "failed";
+          },
+        ];
+      };
+    },
+    {
+      name: "sellerSettledEvent";
+      type: {
+        kind: "struct";
+        fields: [
+          {
+            name: "common";
+            type: {
+              defined: {
+                name: "commonFields";
+              };
+            };
+          },
+          {
+            name: "otcSale";
+            type: "pubkey";
+          },
+          {
+            name: "seller";
+            type: "pubkey";
+          },
+          {
+            name: "baseReturned";
+            type: "u64";
+          },
+          {
+            name: "baseBurned";
+            type: "u64";
+          },
+          {
+            name: "quoteAmount";
+            type: "u64";
           },
         ];
       };

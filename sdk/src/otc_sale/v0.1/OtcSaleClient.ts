@@ -442,6 +442,44 @@ export class OtcSaleClient {
     });
   }
 
+  public settleSellerIx({
+    otcSale,
+    seller,
+    baseMint,
+    quoteMint,
+    burnUnsold,
+    payer = this.provider.publicKey,
+  }: {
+    otcSale: PublicKey;
+    seller: PublicKey;
+    baseMint: PublicKey;
+    quoteMint: PublicKey;
+    burnUnsold: boolean;
+    payer?: PublicKey;
+  }) {
+    return this.otcSaleProgram.methods.settleSeller().accountsPartial({
+      payer,
+      otcSale,
+      seller,
+      baseMint,
+      quoteMint,
+      baseVault: getAssociatedTokenAddressSync(baseMint, otcSale, true),
+      quoteVault: getAssociatedTokenAddressSync(quoteMint, otcSale, true),
+      // A sale that burns its unsold tokens sends the seller none of them, and the program rejects the account.
+      sellerBaseAccount: burnUnsold
+        ? null
+        : getAssociatedTokenAddressSync(baseMint, seller, true),
+      sellerQuoteAccount: getAssociatedTokenAddressSync(
+        quoteMint,
+        seller,
+        true,
+      ),
+      systemProgram: SystemProgram.programId,
+      tokenProgram: TOKEN_PROGRAM_ID,
+      associatedTokenProgram: ASSOCIATED_TOKEN_PROGRAM_ID,
+    });
+  }
+
   public getOtcSaleAddress({
     seller,
     baseMint,
