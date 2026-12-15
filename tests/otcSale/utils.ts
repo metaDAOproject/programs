@@ -10,12 +10,16 @@ import {
   PriceMath,
   getDaoAddr,
 } from "@metadaoproject/programs";
+import { getAssociatedTokenAddressSync } from "@solana/spl-token";
 import BN from "bn.js";
+import { mintToOverride } from "../litesvm/index.js";
 
 export const DAY_IN_SECONDS = 24 * 60 * 60;
 
 const ONE_BUCK_PRICE = PriceMath.getAmmPrice(1, 6, 6);
 const SPOT_LIQUIDITY = 100_000 * 10 ** 6;
+// What the test wallet holds after a refill: 100,000,000 USDC.
+const TEST_WALLET_USDC = 100_000_000n * 10n ** 6n;
 
 // Counts up from above the range the shared DAO helpers draw their random nonces from, so no two DAOs of the test wallet share an address.
 let nextDaoNonce = 1_000_000;
@@ -188,6 +192,15 @@ export async function setSaleState(
   );
 
   ctx.context.setAccount(otcSale, { ...account, data });
+}
+
+// Fills the test wallet back up to 100,000,000 USDC. The USDC a test pays into a sale never comes back to the test wallet.
+export async function refillTestWalletUsdc(ctx: Mocha.Context) {
+  await mintToOverride(
+    ctx.context,
+    getAssociatedTokenAddressSync(MAINNET_USDC, ctx.payer.publicKey),
+    TEST_WALLET_USDC,
+  );
 }
 
 // Gives a wallet USDC out of the test wallet's balance, and creates the token account it arrives in.

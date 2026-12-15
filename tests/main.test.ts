@@ -90,6 +90,8 @@ import fullLaunch_v7 from "./integration/fullLaunch_v7.test.js";
 import fullLaunch_v8 from "./integration/launchpad_v8_full_lifecycle.test.js";
 import gatedLaunchpadV8 from "./integration/gatedLaunchpadV8.test.js";
 import trancheLifecycle_v8 from "./integration/launchpad_v8_tranche_lifecycle.test.js";
+import otcSaleLifecycle from "./integration/otcSaleLifecycle.test.js";
+import otcSaleFromProposal from "./integration/otcSaleFromProposal.test.js";
 import BN from "bn.js";
 
 const ONE_BUCK_PRICE = PriceMath.getAmmPrice(1, 6, 6);
@@ -175,9 +177,11 @@ export interface TestContext {
   initializeProposal: ({
     dao,
     instructions,
+    transactionIndex,
   }: {
     dao: PublicKey;
     instructions: TransactionInstruction[];
+    transactionIndex?: bigint;
   }) => Promise<{
     proposal: PublicKey;
     question: PublicKey;
@@ -189,9 +193,11 @@ export interface TestContext {
   initializeAndLaunchProposal: ({
     dao,
     instructions,
+    transactionIndex,
   }: {
     dao: PublicKey;
     instructions: TransactionInstruction[];
+    transactionIndex?: bigint;
   }) => Promise<{
     proposal: PublicKey;
     question: PublicKey;
@@ -592,12 +598,15 @@ before(async function () {
     return dao;
   };
 
+  // `transactionIndex` is the proposal's place in the DAO's multisig: 1 for a DAO's first proposal, 2 for its second.
   this.initializeProposal = async ({
     dao,
     instructions,
+    transactionIndex = 1n,
   }: {
     dao: PublicKey;
     instructions: TransactionInstruction[];
+    transactionIndex?: bigint;
   }): Promise<{
     proposal: PublicKey;
     question: PublicKey;
@@ -615,7 +624,7 @@ before(async function () {
     } = this.futarchy.squadsProposalCreateTx({
       dao,
       instructions,
-      transactionIndex: 1n,
+      transactionIndex,
     });
 
     squadsProposalCreateTx.recentBlockhash = (
@@ -681,9 +690,11 @@ before(async function () {
   this.initializeAndLaunchProposal = async ({
     dao,
     instructions,
+    transactionIndex = 1n,
   }: {
     dao: PublicKey;
     instructions: TransactionInstruction[];
+    transactionIndex?: bigint;
   }): Promise<{
     proposal: PublicKey;
     question: PublicKey;
@@ -699,7 +710,11 @@ before(async function () {
       quoteVault,
       squadsProposal,
       squadsTransaction,
-    } = await this.initializeProposal({ dao, instructions });
+    } = await this.initializeProposal({
+      dao,
+      instructions,
+      transactionIndex,
+    });
     const storedDao = await this.futarchy.getDao(dao);
     await this.futarchy
       .launchProposalIx({
@@ -847,4 +862,6 @@ describe("project-wide integration tests", function () {
   describe("full launch v8", fullLaunch_v8);
   describe("gated_mint + launchpad v8", gatedLaunchpadV8);
   describe("full launch v8 - tranche lifecycle", trancheLifecycle_v8);
+  describe("otc_sale lifecycle", otcSaleLifecycle);
+  describe("otc_sale from a proposal", otcSaleFromProposal);
 });
