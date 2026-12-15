@@ -413,6 +413,35 @@ export class OtcSaleClient {
     });
   }
 
+  public refundIx({
+    otcSale,
+    recipient,
+    quoteMint,
+    payer = this.provider.publicKey,
+  }: {
+    otcSale: PublicKey;
+    recipient: PublicKey;
+    quoteMint: PublicKey;
+    payer?: PublicKey;
+  }) {
+    return this.otcSaleProgram.methods.refund().accountsPartial({
+      payer,
+      otcSale,
+      allocation: this.getAllocationAddress({ otcSale, recipient }),
+      recipient,
+      quoteMint,
+      quoteVault: getAssociatedTokenAddressSync(quoteMint, otcSale, true),
+      recipientQuoteAccount: getAssociatedTokenAddressSync(
+        quoteMint,
+        recipient,
+        true,
+      ),
+      systemProgram: SystemProgram.programId,
+      tokenProgram: TOKEN_PROGRAM_ID,
+      associatedTokenProgram: ASSOCIATED_TOKEN_PROGRAM_ID,
+    });
+  }
+
   public getOtcSaleAddress({
     seller,
     baseMint,

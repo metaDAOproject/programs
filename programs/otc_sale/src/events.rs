@@ -100,3 +100,12 @@ pub struct AllocationClaimedEvent {
     pub recipient: Pubkey,
     pub base_amount: u64,
 }
+
+#[event]
+pub struct AllocationRefundedEvent {
+    pub common: CommonFields,
+    pub otc_sale: Pubkey,
+    pub allocation: Pubkey,
+    pub recipient: Pubkey,
+    pub quote_amount: u64,
+}

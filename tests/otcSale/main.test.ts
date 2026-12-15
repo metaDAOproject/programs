@@ -7,6 +7,7 @@ import setAllocation from "./unit/setAllocation.test.js";
 import fund from "./unit/fund.test.js";
 import finalizeSale from "./unit/finalizeSale.test.js";
 import claim from "./unit/claim.test.js";
+import refund from "./unit/refund.test.js";
 
 export default function suite() {
   before(async function () {
@@ -23,4 +24,5 @@ export default function suite() {
   describe("#fund", fund);
   describe("#finalize_sale", finalizeSale);
   describe("#claim", claim);
+  describe("#refund", refund);
 }

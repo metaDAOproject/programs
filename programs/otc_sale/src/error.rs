@@ -70,4 +70,6 @@ pub enum OtcSaleError {
     SaleNotSucceeded,
     #[msg("The allocation is already settled")]
     AllocationAlreadySettled,
+    #[msg("The sale has not failed")]
+    SaleNotFailed,
 }
