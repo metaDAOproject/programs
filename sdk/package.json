@@ -84,6 +84,8 @@
     "color": "4.2.3",
     "toml": "5.0.1",
     "**/rpc-websockets/ws": "8.23.0",
-    "**/jayson/ws": "7.5.14"
+    "**/jayson/ws": "7.5.14",
+    "jayson": "5.1.0",
+    "uuid": "11.1.1"
   }
 }

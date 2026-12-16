@@ -738,7 +738,13 @@ function checkPackageJsonPinning(): {
           violations.push({ file, section, dependency: name, spec });
           continue;
         }
-        const key = `${name}@${spec}`;
+        // A yarn resolution key can be a path such as `**/parent/@scope/pkg`;
+        // the package it pins is the last name in that path.
+        const packageName =
+          section === "resolutions"
+            ? (name.match(/(?:@[^/]+\/)?[^/]+$/)?.[0] ?? name)
+            : name;
+        const key = `${packageName}@${spec}`;
         const set = exact.get(key) ?? new Set<string>();
         set.add(`${file} (${section})`);
         exact.set(key, set);
