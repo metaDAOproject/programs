@@ -72,6 +72,13 @@
     "typescript": "5.9.3",
     "typescript-eslint": "8.46.2"
   },
+  "resolutions": {
+    "toml": "5.0.1",
+    "**/@ethersproject/providers/ws": "8.23.0",
+    "**/@solana/rpc-subscriptions-channel-websocket/ws": "8.23.0",
+    "**/rpc-websockets/ws": "8.23.0",
+    "**/jayson/ws": "7.5.14"
+  },
   "packageManager": "yarn@1.22.22+sha512.a6b2f7906b721bba3d67d4aff083df04dad64c399707841b7acf00f6b133b7ac24255f2652fa22ae3534329dc6180534e98d17432037ff6fd140556e2bb3137e",
   "version": "0.5.0-alpha.1"
 }
