@@ -709,6 +709,12 @@ function shouldPinNpmSpec(spec: string): boolean {
   );
 }
 
+// A yarn resolution key can be a path such as `**/parent/@scope/pkg`;
+// the package it pins is the last name in that path.
+function resolutionPackageName(key: string): string {
+  return key.match(/(?:@[^/]+\/)?[^/]+$/)?.[0] ?? key;
+}
+
 function checkPackageJsonPinning(): {
   status: CheckStatus;
   violations: PackageJsonViolation[];
@@ -738,12 +744,8 @@ function checkPackageJsonPinning(): {
           violations.push({ file, section, dependency: name, spec });
           continue;
         }
-        // A yarn resolution key can be a path such as `**/parent/@scope/pkg`;
-        // the package it pins is the last name in that path.
         const packageName =
-          section === "resolutions"
-            ? (name.match(/(?:@[^/]+\/)?[^/]+$/)?.[0] ?? name)
-            : name;
+          section === "resolutions" ? resolutionPackageName(name) : name;
         const key = `${packageName}@${spec}`;
         const set = exact.get(key) ?? new Set<string>();
         set.add(`${file} (${section})`);
@@ -803,17 +805,27 @@ function filterNpmDepsToChanges(
         changed.set(key, s);
         continue;
       }
-      let baseVersion: unknown = null;
+      let unchanged = false;
       try {
         const basePkg = JSON.parse(baseText) as Record<string, unknown>;
         const baseSection = basePkg[section];
         if (baseSection && typeof baseSection === "object") {
-          baseVersion = (baseSection as Record<string, unknown>)[name];
+          const entries = baseSection as Record<string, unknown>;
+          // Resolution keys are compared by the package they pin, the same
+          // way checkPackageJsonPinning built `name`.
+          unchanged =
+            section === "resolutions"
+              ? Object.entries(entries).some(
+                  ([baseKey, baseVersion]) =>
+                    resolutionPackageName(baseKey) === name &&
+                    baseVersion === headVersion,
+                )
+              : entries[name] === headVersion;
         }
       } catch {
         // fall through
       }
-      if (baseVersion === headVersion) continue;
+      if (unchanged) continue;
       const s = changed.get(key) ?? new Set<string>();
       s.add(loc);
       changed.set(key, s);
