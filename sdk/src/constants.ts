@@ -68,6 +68,9 @@ export const PERFORMANCE_PACKAGE_V2_PROGRAM_ID = new PublicKey(
 export const LIQUIDATION_V0_7_PROGRAM_ID = new PublicKey(
   "LiQnowFbFQdYyZhF4pUbpsrZCjxRTQ1upKJxZ2VXjde",
 );
+export const OTC_SALE_V0_1_PROGRAM_ID = new PublicKey(
+  "otcNuxN4CLCuv8pfudGC8F72cThgNXda4w3qJ4Gs7T4",
+);
 
 export const MPL_TOKEN_METADATA_PROGRAM_ID = new PublicKey(
   "metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s",

@@ -21,6 +21,7 @@ on:
           - mint_governor
           - performance_package_v2
           - gated_mint
+          - otc_sale
       network:
         description: "Network to deploy to. Devnet builds add the devnet feature where a program has one, and skip verification."
         required: true
@@ -281,6 +282,29 @@ jobs:
       verify: ${{ inputs.network == 'mainnet' }}
       use-squads: true
       features: "production"
+      priority-fee: ${{ inputs.priority-fee }}
+    secrets:
+      MAINNET_SOLANA_DEPLOY_URL: ${{ secrets.MAINNET_SOLANA_DEPLOY_URL }}
+      MAINNET_DEPLOYER_KEYPAIR: ${{ secrets.MAINNET_DEPLOYER_KEYPAIR }}
+      MAINNET_MULTISIG: ${{ secrets.MAINNET_MULTISIG }}
+      MAINNET_MULTISIG_VAULT: ${{ secrets.MAINNET_MULTISIG_VAULT }}
+      DEVNET_SOLANA_DEPLOY_URL: ${{ secrets.DEVNET_SOLANA_DEPLOY_URL }}
+      DEVNET_DEPLOYER_KEYPAIR: ${{ secrets.DEVNET_DEPLOYER_KEYPAIR }}
+      DEVNET_MULTISIG: ${{ secrets.DEVNET_MULTISIG }}
+      DEVNET_MULTISIG_VAULT: ${{ secrets.DEVNET_MULTISIG_VAULT }}
+
+  otc-sale:
+    if: inputs.program == 'otc_sale'
+    uses: ./.github/workflows/reusable-build.yaml
+    with:
+      program: "otc_sale"
+      override-program-id: "otcNuxN4CLCuv8pfudGC8F72cThgNXda4w3qJ4Gs7T4"
+      network: ${{ inputs.network }}
+      deploy: true
+      upload_idl: true
+      verify: ${{ inputs.network == 'mainnet' }}
+      use-squads: true
+      features: ${{ inputs.network == 'mainnet' && 'production' || 'production,devnet' }}
       priority-fee: ${{ inputs.priority-fee }}
     secrets:
       MAINNET_SOLANA_DEPLOY_URL: ${{ secrets.MAINNET_SOLANA_DEPLOY_URL }}

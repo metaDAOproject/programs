@@ -38,6 +38,7 @@ jobs:
           - performance_package_v2
           - launchpad_v8
           - gated_mint
+          - otc_sale
     steps:
       - uses: actions/checkout@v4
       - name: Cache solana-verify
