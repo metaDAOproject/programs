@@ -11,7 +11,7 @@ ARG DEBIAN_FRONTEND=noninteractive
 ARG SOLANA_CLI="4.3.0"
 ARG CARGO_BUILD_SBF="4.4.0"
 ARG ANCHOR_CLI="0.32.2"
-ARG NODE_VERSION="v20.18.0"
+ARG NODE_VERSION="v24.24.0"
 
 ENV HOME="/root"
 # The cargo bin directory comes first so the standalone cargo-build-sbf wins over the copy Agave bundles.
@@ -32,7 +32,7 @@ RUN mkdir -p /workdir && mkdir -p /tmp && \
 RUN rustup component add rustfmt clippy
 
 # Install node / npm / yarn.
-RUN curl -o- https://raw.githubusercontent.com/creationix/nvm/v0.33.11/install.sh | bash
+RUN curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.41.0/install.sh | bash
 ENV NVM_DIR="${HOME}/.nvm"
 RUN . $NVM_DIR/nvm.sh && \
     nvm install ${NODE_VERSION} && \
