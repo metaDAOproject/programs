@@ -46,7 +46,7 @@ Before you can build and test the programs, you'll need to install the following
 - **Solana CLI**: Agave 4.3.0 (`agave-install init 4.3.0`)
 - **cargo-build-sbf**: 4.4.0 standalone (`cargo install cargo-build-sbf --version 4.4.0 --locked`), which emits SBPFv3 by default
 - **Anchor CLI**: 0.32.2 (`avm install 0.32.2`)
-- **Node.js**: 20.18 or higher (tested with v22.x)
+- **Node.js**: 24.24.0 (pinned in `.nvmrc`)
 - **Yarn**: 1.22.22 or compatible
 
 ### MacOS Setup
@@ -110,9 +110,9 @@ avm use 0.32.2
 Install Node.js using [nvm](https://github.com/nvm-sh/nvm) (recommended):
 
 ```bash
-curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.0/install.sh | bash
-nvm install 20
-nvm use 20
+curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.41.0/install.sh | bash
+nvm install  # reads .nvmrc
+nvm use
 ```
 
 Install Yarn:

@@ -23,7 +23,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '24.22.1'
+          node-version: '24.24.0'
           cache: 'yarn'
           cache-dependency-path: sdk/yarn.lock
 
@@ -41,5 +41,5 @@ jobs:
         with:
           anchor-version: '0.32.2'
           solana-cli-version: '4.3.0'
-          node-version: '24.22.1'
+          node-version: '24.24.0'
 
