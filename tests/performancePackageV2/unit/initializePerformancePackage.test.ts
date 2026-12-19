@@ -6,6 +6,10 @@ import {
   PerformancePackageV2Client,
   getPerformancePackageV2Addr,
 } from "@metadaoproject/programs";
+import type {
+  PerformancePackageV2LimitsParams,
+  PerformancePackageV2OracleReader,
+} from "@metadaoproject/programs";
 import {
   setupMintGovernorWithAuthority,
   createCliffLinearReward,
@@ -13,8 +17,12 @@ import {
   createMintWithAuthority,
   createFutarchyTwapOracle,
   setupDaoForTwapTests,
+  setupPackageOnDao,
 } from "../utils.js";
-import { expectError } from "../../utils.js";
+import { decodeCpiEvents, expectError } from "../../utils.js";
+
+const THIRTY_DAYS = 30 * 24 * 60 * 60;
+const ONE_YEAR = 365 * 24 * 60 * 60;
 
 export default function suite() {
   let mintGovernorClient: MintGovernorClient;
@@ -85,6 +93,8 @@ export default function suite() {
       minUnlockTimestamp.toString(),
     );
     assert.equal(ppAccount.totalRewardsPaidOut.toString(), "0");
+    assert.equal(ppAccount.totalRewardsUnlocked.toString(), "0");
+    assert.isNull(ppAccount.withdrawalPolicy);
     assert.equal(ppAccount.seqNum.toString(), "0");
     assert.equal(
       ppAccount.createKey.toBase58(),
@@ -786,5 +796,225 @@ export default function suite() {
     assert.isNotNull(ppAccount);
     assert.isDefined(ppAccount.oracleReader.futarchyTwap);
     assert.equal(ppAccount.oracleReader.futarchyTwap.minDuration, minDuration);
+  });
+
+  describe("with limits", function () {
+    let now: number;
+    let limits: PerformancePackageV2LimitsParams;
+
+    beforeEach(async function () {
+      const clock = await this.banksClient.getClock();
+      now = Number(clock.unixTimestamp);
+      limits = {
+        endTimestamp: new BN(now + ONE_YEAR),
+        windowSeconds: THIRTY_DAYS,
+        maxTokensPerWindow: new BN(50_000_000),
+        maxQuotePerWindow: new BN(1_000_000_000),
+        withdrawalMode: { both: {} },
+      };
+    });
+
+    // Builds the creation of a fresh package. Creation never reads the Dao its FutarchyTwap oracle names, so a random key stands in for one.
+    async function initializeIx(
+      ctx: Mocha.Context,
+      {
+        withdrawalLimits,
+        oracleReader = createFutarchyTwapOracle({
+          amm: Keypair.generate().publicKey,
+        }),
+      }: {
+        withdrawalLimits: PerformancePackageV2LimitsParams | null;
+        oracleReader?: PerformancePackageV2OracleReader;
+      },
+    ) {
+      const createKey = Keypair.generate();
+      const [performancePackage] = getPerformancePackageV2Addr({
+        createKey: createKey.publicKey,
+      });
+      const { mint, mintGovernor, mintAuthority } =
+        await setupMintGovernorWithAuthority(
+          ctx.banksClient,
+          mintGovernorClient,
+          ctx.payer,
+          performancePackage,
+        );
+
+      const builder = ppClient
+        .initializePerformancePackageIx({
+          createKey: createKey.publicKey,
+          mint,
+          mintGovernor,
+          mintAuthority,
+          authority: ctx.payer.publicKey,
+          recipient: ctx.payer.publicKey,
+          payer: ctx.payer.publicKey,
+          oracleReader,
+          rewardFunction: createCliffLinearReward(),
+          minUnlockTimestamp: new BN(0),
+          withdrawalLimits,
+        })
+        .signers([createKey]);
+
+      return { builder, createKey, performancePackage };
+    }
+
+    // Sent through the banks client because it returns the inner instructions, which is where the created event travels.
+    async function initializeAndReadEvent(
+      ctx: Mocha.Context,
+      withdrawalLimits: PerformancePackageV2LimitsParams | null,
+    ) {
+      const { builder, createKey, performancePackage } = await initializeIx(
+        ctx,
+        { withdrawalLimits },
+      );
+      const tx = await builder.transaction();
+      const [blockhash] = await ctx.banksClient.getLatestBlockhash();
+      tx.recentBlockhash = blockhash;
+      tx.feePayer = ctx.payer.publicKey;
+      tx.sign(ctx.payer, createKey);
+
+      const meta = await ctx.banksClient.processTransaction(tx);
+      const events = decodeCpiEvents(ppClient.program, meta);
+      assert.equal(events.length, 1);
+      assert.equal(events[0].name, "performancePackageCreatedEvent");
+      return { created: events[0].data, performancePackage };
+    }
+
+    it("stores the limits anchored at the creation clock with zero usage", async function () {
+      const { performancePackage, mint, dao } = await setupPackageOnDao(this, {
+        rewardFunction: createCliffLinearReward(),
+        withdrawalLimits: limits,
+      });
+
+      const stored = await ppClient.fetchPerformancePackage(performancePackage);
+      const policy = stored.withdrawalPolicy;
+      assert.equal(policy.limits.startTimestamp.toString(), now.toString());
+      assert.equal(
+        policy.limits.startTimestamp.toString(),
+        stored.createdAtTimestamp.toString(),
+      );
+      assert.equal(
+        policy.limits.endTimestamp.toString(),
+        limits.endTimestamp.toString(),
+      );
+      assert.equal(policy.limits.windowSeconds, THIRTY_DAYS);
+      assert.equal(policy.limits.maxTokensPerWindow.toString(), "50000000");
+      assert.equal(policy.limits.maxQuotePerWindow.toString(), "1000000000");
+      assert.isDefined(policy.limits.withdrawalMode.both);
+      assert.equal(policy.usage.windowIndex.toString(), "0");
+      assert.equal(policy.usage.tokensUsed.toString(), "0");
+      assert.equal(policy.usage.quoteUsed.toString(), "0");
+
+      assert.equal(stored.totalRewardsUnlocked.toString(), "0");
+      assert.equal(stored.totalRewardsPaidOut.toString(), "0");
+      assert.isDefined(stored.status.locked);
+
+      const storedDao = await this.futarchy.getDao(dao);
+      assert.equal(
+        stored.oracleReader.futarchyTwap.amm.toBase58(),
+        dao.toBase58(),
+      );
+      assert.equal(storedDao.baseMint.toBase58(), mint.toBase58());
+    });
+
+    it("carries the limits in the created event", async function () {
+      const { created, performancePackage } = await initializeAndReadEvent(
+        this,
+        limits,
+      );
+
+      assert.equal(
+        created.performancePackage.toBase58(),
+        performancePackage.toBase58(),
+      );
+      const eventLimits = created.withdrawalLimits;
+      assert.equal(eventLimits.startTimestamp.toString(), now.toString());
+      assert.equal(
+        eventLimits.endTimestamp.toString(),
+        limits.endTimestamp.toString(),
+      );
+      assert.equal(eventLimits.windowSeconds, THIRTY_DAYS);
+      assert.equal(eventLimits.maxTokensPerWindow.toString(), "50000000");
+      assert.equal(eventLimits.maxQuotePerWindow.toString(), "1000000000");
+      assert.isDefined(eventLimits.withdrawalMode.both);
+    });
+
+    it("stores no policy and reports no limits when none are given", async function () {
+      const { created, performancePackage } = await initializeAndReadEvent(
+        this,
+        null,
+      );
+
+      const stored = await ppClient.fetchPerformancePackage(performancePackage);
+      assert.isNull(stored.withdrawalPolicy);
+      assert.isDefined(stored.oracleReader.futarchyTwap);
+      assert.isNull(created.withdrawalLimits);
+    });
+
+    it("rejects a zero token cap", async function () {
+      const { builder } = await initializeIx(this, {
+        withdrawalLimits: { ...limits, maxTokensPerWindow: new BN(0) },
+      });
+
+      const callbacks = expectError(
+        "InvalidWithdrawalLimits",
+        "created a package with a zero token cap",
+      );
+
+      await builder.rpc().then(callbacks[0], callbacks[1]);
+    });
+
+    it("rejects a zero quote cap", async function () {
+      const { builder } = await initializeIx(this, {
+        withdrawalLimits: { ...limits, maxQuotePerWindow: new BN(0) },
+      });
+
+      const callbacks = expectError(
+        "InvalidWithdrawalLimits",
+        "created a package with a zero quote cap",
+      );
+
+      await builder.rpc().then(callbacks[0], callbacks[1]);
+    });
+
+    it("rejects an end timestamp at or before now", async function () {
+      const { builder } = await initializeIx(this, {
+        withdrawalLimits: { ...limits, endTimestamp: new BN(now) },
+      });
+
+      const callbacks = expectError(
+        "InvalidWithdrawalLimits",
+        "created a package whose limits have already ended",
+      );
+
+      await builder.rpc().then(callbacks[0], callbacks[1]);
+    });
+
+    it("rejects a window of zero seconds", async function () {
+      const { builder } = await initializeIx(this, {
+        withdrawalLimits: { ...limits, windowSeconds: 0 },
+      });
+
+      const callbacks = expectError(
+        "InvalidWithdrawalLimits",
+        "created a package with a zero-second window",
+      );
+
+      await builder.rpc().then(callbacks[0], callbacks[1]);
+    });
+
+    it("rejects limits on a Time-oracle package", async function () {
+      const { builder } = await initializeIx(this, {
+        withdrawalLimits: limits,
+        oracleReader: { time: {} },
+      });
+
+      const callbacks = expectError(
+        "LimitsRequireFutarchyOracle",
+        "created a Time-oracle package with limits",
+      );
+
+      await builder.rpc().then(callbacks[0], callbacks[1]);
+    });
   });
 }

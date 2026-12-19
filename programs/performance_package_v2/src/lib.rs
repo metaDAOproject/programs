@@ -26,7 +26,7 @@ security_txt! {
     project_url: "https://metadao.fi",
     contacts: "telegram:metaproph3t,telegram:kollan_house",
     source_code: "https://github.com/metaDAOproject/programs",
-    source_release: "v0.7.0",
+    source_release: "v0.7.1",
     policy: "The market will decide whether we pay a bug bounty.",
     acknowledgements: "DCF = (CF1 / (1 + r)^1) + (CF2 / (1 + r)^2) + ... (CFn / (1 + r)^n)"
 }
@@ -55,6 +55,7 @@ pub mod performance_package_v2 {
         CompleteUnlock::handle(ctx)
     }
 
+    #[access_control(ctx.accounts.validate())]
     pub fn change_authority(ctx: Context<ChangeAuthority>) -> Result<()> {
         ChangeAuthority::handle(ctx)
     }
@@ -72,5 +73,28 @@ pub mod performance_package_v2 {
     #[access_control(ctx.accounts.validate())]
     pub fn close_performance_package(ctx: Context<ClosePerformancePackage>) -> Result<()> {
         ClosePerformancePackage::handle(ctx)
+    }
+
+    #[access_control(ctx.accounts.validate())]
+    pub fn resize_performance_package(ctx: Context<ResizePerformancePackage>) -> Result<()> {
+        ResizePerformancePackage::handle(ctx)
+    }
+
+    #[access_control(ctx.accounts.validate())]
+    pub fn resize_change_request(ctx: Context<ResizeChangeRequest>) -> Result<()> {
+        ResizeChangeRequest::handle(ctx)
+    }
+
+    #[access_control(ctx.accounts.validate(&args))]
+    pub fn withdraw_tokens(ctx: Context<WithdrawTokens>, args: WithdrawTokensArgs) -> Result<()> {
+        WithdrawTokens::handle(ctx, args)
+    }
+
+    #[access_control(ctx.accounts.validate(&args))]
+    pub fn withdraw_via_sell(
+        ctx: Context<WithdrawViaSell>,
+        args: WithdrawViaSellArgs,
+    ) -> Result<()> {
+        WithdrawViaSell::handle(ctx, args)
     }
 }

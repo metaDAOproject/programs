@@ -1,5 +1,10 @@
 import { assert } from "chai";
-import { Clock, ProgramTestContext } from "./litesvm/index.js";
+import { Program } from "@anchor-lang/core";
+import {
+  BanksTransactionMeta,
+  Clock,
+  ProgramTestContext,
+} from "./litesvm/index.js";
 import { BN } from "bn.js";
 import {
   AddressLookupTableAccount,
@@ -487,6 +492,24 @@ export const expectError = (
     },
   ];
 };
+
+// `emit_cpi!` sends an event as the data of a self-CPI: this 8-byte tag, then the encoded event.
+const EVENT_CPI_TAG = Buffer.from("e445a52e51cb9a1d", "hex");
+
+// Decodes the `emit_cpi!` events of a processed transaction that `program` defines; they never reach the logs.
+export function decodeCpiEvents(
+  program: Program<any>,
+  meta: BanksTransactionMeta,
+): { name: string; data: any }[] {
+  return meta.innerInstructions
+    .flat()
+    .map(({ data }) => Buffer.from(data))
+    .filter((data) => data.subarray(0, 8).equals(EVENT_CPI_TAG))
+    .map((data) =>
+      program.coder.events.decode(data.subarray(8).toString("base64")),
+    )
+    .filter((event) => event !== null);
+}
 
 export const advanceBySlots = async (
   context: ProgramTestContext,

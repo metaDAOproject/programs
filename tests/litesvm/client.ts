@@ -17,10 +17,19 @@ export type AccountInfoBytes = {
   rentEpoch: number;
 };
 
+export type BanksInnerInstruction = {
+  programIdIndex: number;
+  accounts: Uint8Array;
+  data: Uint8Array;
+  stackHeight: number;
+};
+
 export type BanksTransactionMeta = {
   logMessages: string[];
   computeUnitsConsumed: bigint;
   returnData: { programId: PublicKey; data: Uint8Array };
+  // The CPIs made under each top-level instruction, in execution order.
+  innerInstructions: BanksInnerInstruction[][];
 };
 
 export type BanksTransactionResultWithMeta = {
@@ -123,5 +132,16 @@ function toMeta(meta: TransactionMetadata): BanksTransactionMeta {
       programId: new PublicKey(returnData.programId()),
       data: returnData.data(),
     },
+    innerInstructions: meta.innerInstructions().map((instructions) =>
+      instructions.map((inner) => {
+        const instruction = inner.instruction();
+        return {
+          programIdIndex: instruction.programIdIndex(),
+          accounts: instruction.accounts(),
+          data: instruction.data(),
+          stackHeight: inner.stackHeight(),
+        };
+      }),
+    ),
   };
 }

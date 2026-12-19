@@ -241,6 +241,7 @@ impl FinalizeLaunch<'_> {
                 },
                 reward_function: RewardFunction::Threshold { tranches },
                 min_unlock_timestamp,
+                withdrawal_limits: None,
             },
         )?;
 

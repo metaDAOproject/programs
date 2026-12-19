@@ -5,6 +5,11 @@ import {
   MintGovernorClient,
   PerformancePackageV2Client,
 } from "@metadaoproject/programs";
+import type {
+  PerformancePackageV2LimitsParams,
+  PerformancePackageV2OracleReader,
+  PerformancePackageV2UnlockTerms,
+} from "@metadaoproject/programs";
 import {
   setupPerformancePackageV2,
   createCliffLinearReward,
@@ -12,7 +17,10 @@ import {
   createFutarchyTwapOracle,
   setupDaoForTwapTests,
 } from "../utils.js";
-import { expectError } from "../../utils.js";
+import { decodeCpiEvents, expectError } from "../../utils.js";
+
+const THIRTY_DAYS = 30 * 24 * 60 * 60;
+const ONE_YEAR = 365 * 24 * 60 * 60;
 
 export default function suite() {
   let mintGovernorClient: MintGovernorClient;
@@ -78,6 +86,7 @@ export default function suite() {
     );
     assert.isNull(changeRequestAccount.newOracleReader);
     assert.isNull(changeRequestAccount.newRewardFunction);
+    assert.isNull(changeRequestAccount.newUnlockTerms);
 
     // Verify seq_num was incremented
     const ppAccount =
@@ -522,5 +531,229 @@ export default function suite() {
       .signers([unauthorized])
       .rpc()
       .then(callbacks[0], callbacks[1]);
+  });
+
+  describe("with unlock terms", function () {
+    let now: number;
+    let limits: PerformancePackageV2LimitsParams;
+
+    beforeEach(async function () {
+      const clock = await this.banksClient.getClock();
+      now = Number(clock.unixTimestamp);
+      limits = {
+        endTimestamp: new BN(now + ONE_YEAR),
+        windowSeconds: THIRTY_DAYS,
+        maxTokensPerWindow: new BN(50_000_000),
+        maxQuotePerWindow: new BN(1_000_000_000),
+        withdrawalMode: { both: {} },
+      };
+    });
+
+    // Creates a package whose authority is the payer and builds the authority's proposal. Proposing never reads the Dao a FutarchyTwap oracle names, so a random key stands in for one.
+    async function proposeIx(
+      ctx: Mocha.Context,
+      {
+        newUnlockTerms,
+        newOracleReader = null,
+        oracleReader = createFutarchyTwapOracle({
+          amm: Keypair.generate().publicKey,
+        }),
+      }: {
+        newUnlockTerms: PerformancePackageV2UnlockTerms;
+        newOracleReader?: PerformancePackageV2OracleReader | null;
+        oracleReader?: PerformancePackageV2OracleReader;
+      },
+    ) {
+      const { performancePackage } = await setupPerformancePackageV2(
+        ctx.banksClient,
+        mintGovernorClient,
+        ppClient,
+        ctx.payer,
+        {
+          recipient: Keypair.generate().publicKey,
+          oracleReader,
+          rewardFunction: createCliffLinearReward(),
+        },
+      );
+
+      const pdaNonce = 1;
+      const [changeRequest] = ppClient.getChangeRequestAddr(
+        performancePackage,
+        ctx.payer.publicKey,
+        pdaNonce,
+      );
+      const builder = ppClient.proposeChangeIx({
+        performancePackage,
+        pdaNonce,
+        newUnlockTerms,
+        newOracleReader,
+      });
+
+      return { builder, changeRequest, performancePackage };
+    }
+
+    // Plain JSON, so BNs and keys compare by value.
+    function asJson(value: unknown) {
+      return JSON.parse(JSON.stringify(value));
+    }
+
+    async function expectInvalidLimits(
+      ctx: Mocha.Context,
+      override: Partial<PerformancePackageV2LimitsParams>,
+      message: string,
+    ) {
+      const { builder } = await proposeIx(ctx, {
+        newUnlockTerms: {
+          minUnlockTimestamp: new BN(now),
+          limits: { ...limits, ...override },
+        },
+      });
+
+      const callbacks = expectError("InvalidWithdrawalLimits", message);
+
+      await builder.rpc().then(callbacks[0], callbacks[1]);
+    }
+
+    it("stores unlock terms proposed on their own, with a cliff in the past", async function () {
+      const newUnlockTerms = {
+        minUnlockTimestamp: new BN(now - ONE_YEAR),
+        limits,
+      };
+      const { builder, changeRequest, performancePackage } = await proposeIx(
+        this,
+        { newUnlockTerms },
+      );
+
+      await builder.rpc();
+
+      const stored = await ppClient.fetchChangeRequest(changeRequest);
+      assert.deepEqual(asJson(stored.newUnlockTerms), asJson(newUnlockTerms));
+      assert.isNull(stored.newRecipient);
+      assert.isNull(stored.newOracleReader);
+      assert.isNull(stored.newRewardFunction);
+
+      const storedPackage =
+        await ppClient.fetchPerformancePackage(performancePackage);
+      assert.equal(storedPackage.minUnlockTimestamp.toString(), "0");
+      assert.isNull(storedPackage.withdrawalPolicy);
+    });
+
+    it("stores unlock terms without limits on a Time-oracle package", async function () {
+      const newUnlockTerms = {
+        minUnlockTimestamp: new BN(now + THIRTY_DAYS),
+        limits: null,
+      };
+      const { builder, changeRequest } = await proposeIx(this, {
+        newUnlockTerms,
+        oracleReader: { time: {} },
+      });
+
+      await builder.rpc();
+
+      const stored = await ppClient.fetchChangeRequest(changeRequest);
+      assert.deepEqual(asJson(stored.newUnlockTerms), asJson(newUnlockTerms));
+    });
+
+    it("carries the unlock terms in the proposed event", async function () {
+      const newUnlockTerms = { minUnlockTimestamp: new BN(now), limits };
+      const { builder, changeRequest } = await proposeIx(this, {
+        newUnlockTerms,
+      });
+
+      // Sent through the banks client because it returns the inner instructions, which is where the proposed event travels.
+      const tx = await builder.transaction();
+      const [blockhash] = await this.banksClient.getLatestBlockhash();
+      tx.recentBlockhash = blockhash;
+      tx.feePayer = this.payer.publicKey;
+      tx.sign(this.payer);
+      const meta = await this.banksClient.processTransaction(tx);
+
+      const events = decodeCpiEvents(ppClient.program, meta);
+      assert.equal(events.length, 1);
+      assert.equal(events[0].name, "changeProposedEvent");
+      const proposed = events[0].data;
+      assert.equal(proposed.changeRequest.toBase58(), changeRequest.toBase58());
+      assert.deepEqual(asJson(proposed.newUnlockTerms), asJson(newUnlockTerms));
+      assert.isNull(proposed.newRecipient);
+      assert.isNull(proposed.newOracleReader);
+      assert.isNull(proposed.newRewardFunction);
+    });
+
+    it("rejects a zero token cap", async function () {
+      await expectInvalidLimits(
+        this,
+        { maxTokensPerWindow: new BN(0) },
+        "proposed limits with a zero token cap",
+      );
+    });
+
+    it("rejects a zero quote cap", async function () {
+      await expectInvalidLimits(
+        this,
+        { maxQuotePerWindow: new BN(0) },
+        "proposed limits with a zero quote cap",
+      );
+    });
+
+    it("rejects an end timestamp at or before now", async function () {
+      await expectInvalidLimits(
+        this,
+        { endTimestamp: new BN(now) },
+        "proposed limits that have already ended",
+      );
+    });
+
+    it("rejects a window of zero seconds", async function () {
+      await expectInvalidLimits(
+        this,
+        { windowSeconds: 0 },
+        "proposed limits with a zero-second window",
+      );
+    });
+
+    it("rejects limits on a Time-oracle package", async function () {
+      const { builder } = await proposeIx(this, {
+        newUnlockTerms: { minUnlockTimestamp: new BN(now), limits },
+        oracleReader: { time: {} },
+      });
+
+      const callbacks = expectError(
+        "LimitsRequireFutarchyOracle",
+        "proposed limits on a Time-oracle package",
+      );
+
+      await builder.rpc().then(callbacks[0], callbacks[1]);
+    });
+
+    it("rejects limits when the same request changes the oracle to Time", async function () {
+      const { builder } = await proposeIx(this, {
+        newUnlockTerms: { minUnlockTimestamp: new BN(now), limits },
+        newOracleReader: { time: {} },
+      });
+
+      const callbacks = expectError(
+        "LimitsRequireFutarchyOracle",
+        "proposed limits together with a change to the Time oracle",
+      );
+
+      await builder.rpc().then(callbacks[0], callbacks[1]);
+    });
+
+    it("accepts limits on a Time-oracle package when the same request changes the oracle to FutarchyTwap", async function () {
+      const newUnlockTerms = { minUnlockTimestamp: new BN(now), limits };
+      const { builder, changeRequest } = await proposeIx(this, {
+        newUnlockTerms,
+        newOracleReader: createFutarchyTwapOracle({
+          amm: Keypair.generate().publicKey,
+        }),
+        oracleReader: { time: {} },
+      });
+
+      await builder.rpc();
+
+      const stored = await ppClient.fetchChangeRequest(changeRequest);
+      assert.deepEqual(asJson(stored.newUnlockTerms), asJson(newUnlockTerms));
+      assert.isDefined(stored.newOracleReader.futarchyTwap);
+    });
   });
 }

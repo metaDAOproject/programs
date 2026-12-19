@@ -25,6 +25,12 @@ pub struct ChangeAuthority<'info> {
 }
 
 impl ChangeAuthority<'_> {
+    pub fn validate(&self) -> Result<()> {
+        PerformancePackage::assert_migrated(&self.performance_package.to_account_info())?;
+
+        Ok(())
+    }
+
     pub fn handle(ctx: Context<Self>) -> Result<()> {
         let pp = &mut ctx.accounts.performance_package;
 
