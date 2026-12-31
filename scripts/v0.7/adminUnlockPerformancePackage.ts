@@ -62,7 +62,6 @@ export const adminUnlockPerformancePackage = async () => {
       [adminUnlockIx],
     );
     if (status !== "landed") {
-      process.exitCode = 1;
       throw new Error(
         "Squads transaction is missing or its instructions differ.",
       );
@@ -143,4 +142,7 @@ export const adminUnlockPerformancePackage = async () => {
   );
 };
 
-adminUnlockPerformancePackage().catch(console.error);
+adminUnlockPerformancePackage().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});
