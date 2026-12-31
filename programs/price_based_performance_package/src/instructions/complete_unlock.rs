@@ -90,34 +90,7 @@ impl CompleteUnlock<'_> {
         let aggregator_change = current_aggregator.wrapping_sub(start_aggregator);
         let twap_price = aggregator_change / time_passed as u128;
 
-        let mut tokens_to_unlock = 0;
-
-        for tranche in performance_package.tranches.iter_mut() {
-            if tranche.is_unlocked {
-                continue;
-            }
-
-            if twap_price >= tranche.price_threshold {
-                tokens_to_unlock += tranche.token_amount;
-                tranche.is_unlocked = true;
-            } else {
-                // tranches are sorted by price threshold, so if the price is less than the threshold, we can break
-                break;
-            }
-        }
-
-        // Unlocked tokens stay in the vault until the recipient withdraws them
-        performance_package.already_unlocked_amount += tokens_to_unlock;
-
-        require_gte!(
-            performance_package.total_token_amount,
-            performance_package.already_unlocked_amount,
-            PriceBasedPerformancePackageError::InvariantViolated
-        );
-
-        // Reset locker state back to Locked for next unlock cycle
-        performance_package.state = PerformancePackageState::Locked;
-        performance_package.seq_num += 1;
+        let tokens_to_unlock = performance_package.finish_unlock(twap_price)?;
 
         emit_cpi!(UnlockCompleted {
             common: CommonFields::new(&clock, performance_package.seq_num),

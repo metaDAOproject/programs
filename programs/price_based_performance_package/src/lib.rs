@@ -65,6 +65,12 @@ pub mod price_based_performance_package {
         CompleteUnlock::handle(ctx)
     }
 
+    /// Unlock through a supplied price after the cliff, ending any active TWAP cycle.
+    #[access_control(ctx.accounts.validate())]
+    pub fn admin_unlock(ctx: Context<AdminUnlock>, params: AdminUnlockParams) -> Result<()> {
+        AdminUnlock::handle(ctx, params)
+    }
+
     #[access_control(ctx.accounts.validate(&params))]
     pub fn propose_change(ctx: Context<ProposeChange>, params: ProposeChangeParams) -> Result<()> {
         ProposeChange::handle(ctx, params)

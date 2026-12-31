@@ -158,6 +158,25 @@ export class PriceBasedPerformancePackageClient {
     });
   }
 
+  /** Unlock through a raw tranche price after the cliff, ending any running TWAP cycle. */
+  public adminUnlockIx({
+    performancePackage,
+    admin,
+    price,
+  }: {
+    performancePackage: PublicKey;
+    admin: PublicKey;
+    price: BN;
+  }) {
+    if (price.isNeg() || price.bitLength() > 128) {
+      throw new RangeError("Admin unlock price must fit in a u128");
+    }
+
+    return this.program.methods
+      .adminUnlock({ price })
+      .accountsPartial({ performancePackage, admin });
+  }
+
   // Under active limits the withdrawal fails when it is valued above `maxQuoteValue`; by default there is no bound.
   public withdrawTokensIx({
     performancePackage,

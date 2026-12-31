@@ -13,6 +13,8 @@ export type PerformancePackage =
 export type OracleConfig =
   IdlTypes<PriceBasedPerformancePackageProgram>["oracleConfig"];
 export type Tranche = IdlTypes<PriceBasedPerformancePackageProgram>["tranche"];
+export type AdminUnlockParams =
+  IdlTypes<PriceBasedPerformancePackageProgram>["adminUnlockParams"];
 export type WithdrawTokensParams =
   IdlTypes<PriceBasedPerformancePackageProgram>["withdrawTokensParams"];
 export type WithdrawViaSellParams =
@@ -42,6 +44,8 @@ export type UnlockStartedEvent =
   IdlEvents<PriceBasedPerformancePackageProgram>["unlockStarted"];
 export type UnlockCompletedEvent =
   IdlEvents<PriceBasedPerformancePackageProgram>["unlockCompleted"];
+export type AdminUnlockCompletedEvent =
+  IdlEvents<PriceBasedPerformancePackageProgram>["adminUnlockCompleted"];
 export type TokensWithdrawnEvent =
   IdlEvents<PriceBasedPerformancePackageProgram>["tokensWithdrawn"];
 export type TokensSoldEvent =
@@ -56,6 +60,7 @@ export type PriceBasedPerformancePackageEvent =
   | PerformancePackageInitializedEvent
   | UnlockStartedEvent
   | UnlockCompletedEvent
+  | AdminUnlockCompletedEvent
   | TokensWithdrawnEvent
   | TokensSoldEvent
   | ChangeProposedEvent
