@@ -43,6 +43,18 @@ pub struct UnlockCompleted {
     pub twap_price: u128,
 }
 
+#[event]
+pub struct AdminUnlockCompleted {
+    pub common: CommonFields,
+    pub performance_package: Pubkey,
+    pub admin: Pubkey,
+    pub recipient: Pubkey,
+    /// Price supplied by the admin, in the same units as tranche thresholds.
+    pub price: u128,
+    /// Newly unlocked tokens, excluding any previously unlocked tranches.
+    pub token_amount: u64,
+}
+
 /// Present on a withdrawal that ran under active limits
 #[derive(AnchorSerialize, AnchorDeserialize, Debug, Clone, Copy)]
 pub struct CappedWithdrawal {

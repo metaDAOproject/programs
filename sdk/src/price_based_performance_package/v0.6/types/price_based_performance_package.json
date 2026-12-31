@@ -8,6 +8,74 @@
   },
   "instructions": [
     {
+      "name": "admin_unlock",
+      "docs": [
+        "Unlock through a supplied price after the cliff, ending any active TWAP cycle."
+      ],
+      "discriminator": [
+        196,
+        198,
+        70,
+        34,
+        241,
+        244,
+        111,
+        63
+      ],
+      "accounts": [
+        {
+          "name": "performance_package",
+          "writable": true
+        },
+        {
+          "name": "admin",
+          "signer": true
+        },
+        {
+          "name": "event_authority",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  95,
+                  95,
+                  101,
+                  118,
+                  101,
+                  110,
+                  116,
+                  95,
+                  97,
+                  117,
+                  116,
+                  104,
+                  111,
+                  114,
+                  105,
+                  116,
+                  121
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "program"
+        }
+      ],
+      "args": [
+        {
+          "name": "params",
+          "type": {
+            "defined": {
+              "name": "AdminUnlockParams"
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "burn_performance_package",
       "discriminator": [
         232,
@@ -1722,6 +1790,19 @@
   ],
   "events": [
     {
+      "name": "AdminUnlockCompleted",
+      "discriminator": [
+        203,
+        226,
+        59,
+        211,
+        245,
+        81,
+        160,
+        15
+      ]
+    },
+    {
       "name": "ChangeExecuted",
       "discriminator": [
         50,
@@ -1979,6 +2060,63 @@
     }
   ],
   "types": [
+    {
+      "name": "AdminUnlockCompleted",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "common",
+            "type": {
+              "defined": {
+                "name": "CommonFields"
+              }
+            }
+          },
+          {
+            "name": "performance_package",
+            "type": "pubkey"
+          },
+          {
+            "name": "admin",
+            "type": "pubkey"
+          },
+          {
+            "name": "recipient",
+            "type": "pubkey"
+          },
+          {
+            "name": "price",
+            "docs": [
+              "Price supplied by the admin, in the same units as tranche thresholds."
+            ],
+            "type": "u128"
+          },
+          {
+            "name": "token_amount",
+            "docs": [
+              "Newly unlocked tokens, excluding any previously unlocked tranches."
+            ],
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "AdminUnlockParams",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "price",
+            "docs": [
+              "Quote atoms per base atom, scaled by PRICE_SCALE."
+            ],
+            "type": "u128"
+          }
+        ]
+      }
+    },
     {
       "name": "CappedWithdrawal",
       "docs": [

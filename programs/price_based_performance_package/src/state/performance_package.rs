@@ -106,6 +106,44 @@ impl PerformancePackage {
         Ok(())
     }
 
+    /// Apply a measured TWAP or admin price. Even a zero-token completion ends the cycle.
+    pub fn finish_unlock(&mut self, price: u128) -> Result<u64> {
+        let mut tokens_to_unlock = 0u64;
+
+        for tranche in &mut self.tranches {
+            // Thresholds are strictly increasing.
+            if tranche.price_threshold > price {
+                break;
+            }
+            if !tranche.is_unlocked {
+                tokens_to_unlock = tokens_to_unlock
+                    .checked_add(tranche.token_amount)
+                    .ok_or(PriceBasedPerformancePackageError::InvariantViolated)?;
+                tranche.is_unlocked = true;
+            }
+        }
+
+        // Tokens remain in the vault until withdrawn by the recipient.
+        self.already_unlocked_amount =
+            self.already_unlocked_amount
+                .checked_add(tokens_to_unlock)
+                .ok_or(PriceBasedPerformancePackageError::InvariantViolated)?;
+
+        require_gte!(
+            self.total_token_amount,
+            self.already_unlocked_amount,
+            PriceBasedPerformancePackageError::InvariantViolated
+        );
+
+        self.state = PerformancePackageState::Locked;
+        self.seq_num = self
+            .seq_num
+            .checked_add(1)
+            .ok_or(PriceBasedPerformancePackageError::InvariantViolated)?;
+
+        Ok(tokens_to_unlock)
+    }
+
     /// Everything in the vault that is not still locked, "donations" included.
     pub fn withdrawable(&self, vault_amount: u64) -> Result<u64> {
         let locked = self

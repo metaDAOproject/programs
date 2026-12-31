@@ -3,18 +3,6 @@ use anchor_spl::token::{self, Burn, CloseAccount, Mint, Token, TokenAccount};
 
 use super::*;
 
-pub mod admin {
-    use anchor_lang::solana_program::pubkey::declare_id;
-
-    // MetaDAO multisig
-    #[cfg(not(feature = "devnet"))]
-    declare_id!("6awyHMshBGVjJ3ozdSJdyyDE1CTAXUwrpNMaRGMsb4sf");
-
-    // Devnet ops multisig vault
-    #[cfg(feature = "devnet")]
-    declare_id!("49jW7UkPtmNGee9Ck8jUvP5z7ugYBeRbz9L3GV6YTNXG");
-}
-
 #[derive(Accounts)]
 pub struct BurnPerformancePackage<'info> {
     #[account(
@@ -76,12 +64,7 @@ impl BurnPerformancePackage<'_> {
     pub fn validate(&self) -> Result<()> {
         PerformancePackage::assert_migrated(&self.performance_package.to_account_info())?;
 
-        #[cfg(feature = "production")]
-        require_keys_eq!(
-            self.admin.key(),
-            admin::ID,
-            PriceBasedPerformancePackageError::InvalidAdmin
-        );
+        admin::validate(self.admin.key())?;
 
         // Ensure the quote mint is not the package's token mint.
         if let Some(quote_mint) = &self.quote_mint {

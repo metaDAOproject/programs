@@ -14,6 +14,65 @@ export type PriceBasedPerformancePackage = {
   };
   instructions: [
     {
+      name: "adminUnlock";
+      docs: [
+        "Unlock through a supplied price after the cliff, ending any active TWAP cycle.",
+      ];
+      discriminator: [196, 198, 70, 34, 241, 244, 111, 63];
+      accounts: [
+        {
+          name: "performancePackage";
+          writable: true;
+        },
+        {
+          name: "admin";
+          signer: true;
+        },
+        {
+          name: "eventAuthority";
+          pda: {
+            seeds: [
+              {
+                kind: "const";
+                value: [
+                  95,
+                  95,
+                  101,
+                  118,
+                  101,
+                  110,
+                  116,
+                  95,
+                  97,
+                  117,
+                  116,
+                  104,
+                  111,
+                  114,
+                  105,
+                  116,
+                  121,
+                ];
+              },
+            ];
+          };
+        },
+        {
+          name: "program";
+        },
+      ];
+      args: [
+        {
+          name: "params";
+          type: {
+            defined: {
+              name: "adminUnlockParams";
+            };
+          };
+        },
+      ];
+    },
+    {
       name: "burnPerformancePackage";
       discriminator: [232, 251, 10, 122, 204, 255, 248, 208];
       accounts: [
@@ -1542,6 +1601,10 @@ export type PriceBasedPerformancePackage = {
   ];
   events: [
     {
+      name: "adminUnlockCompleted";
+      discriminator: [203, 226, 59, 211, 245, 81, 160, 15];
+    },
+    {
       name: "changeExecuted";
       discriminator: [50, 115, 8, 12, 139, 8, 191, 26];
     },
@@ -1727,6 +1790,61 @@ export type PriceBasedPerformancePackage = {
     },
   ];
   types: [
+    {
+      name: "adminUnlockCompleted";
+      type: {
+        kind: "struct";
+        fields: [
+          {
+            name: "common";
+            type: {
+              defined: {
+                name: "commonFields";
+              };
+            };
+          },
+          {
+            name: "performancePackage";
+            type: "pubkey";
+          },
+          {
+            name: "admin";
+            type: "pubkey";
+          },
+          {
+            name: "recipient";
+            type: "pubkey";
+          },
+          {
+            name: "price";
+            docs: [
+              "Price supplied by the admin, in the same units as tranche thresholds.",
+            ];
+            type: "u128";
+          },
+          {
+            name: "tokenAmount";
+            docs: [
+              "Newly unlocked tokens, excluding any previously unlocked tranches.",
+            ];
+            type: "u64";
+          },
+        ];
+      };
+    },
+    {
+      name: "adminUnlockParams";
+      type: {
+        kind: "struct";
+        fields: [
+          {
+            name: "price";
+            docs: ["Quote atoms per base atom, scaled by PRICE_SCALE."];
+            type: "u128";
+          },
+        ];
+      };
+    },
     {
       name: "cappedWithdrawal";
       docs: ["Present on a withdrawal that ran under active limits"];

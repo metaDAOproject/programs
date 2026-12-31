@@ -1,5 +1,6 @@
 use super::*;
 
+pub mod admin_unlock;
 pub mod burn_performance_package;
 pub mod change_performance_package_authority;
 pub mod complete_unlock;
@@ -12,6 +13,7 @@ pub mod start_unlock;
 pub mod withdraw_tokens;
 pub mod withdraw_via_sell;
 
+pub use admin_unlock::*;
 pub use burn_performance_package::*;
 pub use change_performance_package_authority::*;
 pub use complete_unlock::*;
